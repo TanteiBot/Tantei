@@ -19,8 +19,7 @@ using PaperMalKing.Database.Models.AniList;
 
 namespace PaperMalKing.AniList.UpdateProvider;
 
-[SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don\'t access instance data should be static", Justification = "False positive")]
-[SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1101:Prefix local calls with this", Justification = "False positive")]
+[SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1101:Prefix local calls with this", Justification = "I don't like using this in extension members")]
 internal static partial class Extensions
 {
 	private const int InlineFieldValueMaxLength = 30;

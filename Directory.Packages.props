@@ -5,9 +5,9 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup>
-    <EntityFrameworkCoreVersion>11.0.0-rc.3.26522.148</EntityFrameworkCoreVersion>
-    <DotnetExtensionsVersion>11.0.0-rc.3.26522.148</DotnetExtensionsVersion>
-    <DotnetSeparateExtensionsVersion>10.11.0</DotnetSeparateExtensionsVersion>  
+    <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
+    <DotnetExtensionsVersion>11.0.0</DotnetExtensionsVersion>
+    <DotnetSeparateExtensionsVersion>11.0.0</DotnetSeparateExtensionsVersion>  
     <GraphQLClientVersion>6.1.0</GraphQLClientVersion>
     <DSharpPlusVersion>4.5.3</DSharpPlusVersion>
     <VisualStudioThreadingVersion>18.12.1</VisualStudioThreadingVersion>
@@ -71,9 +71,9 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="$(DotnetExtensionsVersion)" />
 
     <!-- Web -->
-    <PackageVersion Include="AspNet.Security.OAuth.Discord" Version="10.1.0" />
+    <PackageVersion Include="AspNet.Security.OAuth.Discord" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(DotnetExtensionsVersion)" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.19.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.20.0" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="$(DotnetExtensionsVersion)">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

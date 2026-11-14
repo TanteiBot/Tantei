@@ -6,7 +6,8 @@ using System.Text.Json.Serialization;
 
 namespace PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Media;
 
-public abstract class BaseMedia : IMultiLanguageName
+[SuppressMessage("StyleCop.CSharp.OrderingRules", "SA1206:Declaration keywords should follow order", Justification = "Visibility comes first")]
+public closed class BaseMedia : IMultiLanguageName
 {
 	[JsonPropertyName("id")]
 	public ulong Id { get; init; }
