@@ -2,13 +2,15 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Converters;
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.Base;
 
-public abstract class BaseListEntryStatus<TListStatus>
+[SuppressMessage("StyleCop.CSharp.OrderingRules", "SA1206:Declaration keywords should follow order", Justification = "Visibility comes first")]
+public closed class BaseListEntryStatus<TListStatus>
 	where TListStatus : unmanaged, Enum
 {
 	public byte GetStatusAsUnderlyingType()

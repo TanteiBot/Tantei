@@ -11,7 +11,7 @@ namespace PaperMalKing.Database.CompiledModels;
 public partial class DatabaseContextModel
 {
     private DatabaseContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("30e8f737-9027-4194-b2d4-2cd78831379e"), entityTypeCount: 16)
+        : base(skipDetectChanges: false, modelId: new Guid("4f70972e-132a-44d1-a105-274df98283f6"), entityTypeCount: 16)
     {
     }
 
@@ -68,6 +68,6 @@ public partial class DatabaseContextModel
         MalFavoriteMangaEntityType.CreateAnnotations(malFavoriteManga);
         MalFavoritePersonEntityType.CreateAnnotations(malFavoritePerson);
 
-        AddAnnotation("ProductVersion", "11.0.0-preview.7.26381.103");
+        AddAnnotation("ProductVersion", "11.0.0");
     }
 }

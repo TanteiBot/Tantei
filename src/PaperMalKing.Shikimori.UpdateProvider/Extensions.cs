@@ -21,7 +21,6 @@ using PaperMalKing.UpdatesProviders.Base;
 namespace PaperMalKing.Shikimori.UpdateProvider;
 
 [SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1101:Prefix local calls with this", Justification = "False positive")]
-[SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don\'t access instance data should be static", Justification = "False positive")]
 internal static partial class Extensions
 {
 	[GeneratedRegex(@"\[.+?\]", RegexOptions.Compiled | RegexOptions.NonBacktracking, matchTimeoutMilliseconds: 1000 /*1s*/)]
