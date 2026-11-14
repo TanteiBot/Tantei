@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using PaperMalKing.Common.Json;
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.Base;
 
-public abstract class BaseListEntryNode<TMediaType, TStatus>
+[SuppressMessage("StyleCop.CSharp.OrderingRules", "SA1206:Declaration keywords should follow order", Justification = "Visibility comes first")]
+public closed class BaseListEntryNode<TMediaType, TStatus>
 	where TMediaType : unmanaged, Enum
 	where TStatus : unmanaged, Enum
 {

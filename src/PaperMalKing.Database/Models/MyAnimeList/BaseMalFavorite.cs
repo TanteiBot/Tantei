@@ -3,11 +3,12 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Diagnostics.CodeAnalysis;
 
 namespace PaperMalKing.Database.Models.MyAnimeList;
 
-// TODO Convert to closed class
-public abstract class BaseMalFavorite
+[SuppressMessage("StyleCop.CSharp.OrderingRules", "SA1206:Declaration keywords should follow order", Justification = "Visibility comes first")]
+public closed class BaseMalFavorite
 {
 	public uint UserId { get; init; }
 
