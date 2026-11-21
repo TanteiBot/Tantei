@@ -131,7 +131,6 @@
     </GlobalPackageReference>
       
     <!-- Testing -->
-    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.5" />
     <PackageVersion Include="Verify" Version="$(VerifyVersion)" />
     <PackageVersion Include="Verify.TUnit" Version="$(VerifyVersion)" />

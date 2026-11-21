@@ -139,7 +139,8 @@ jobs:
         uses: actions/setup-dotnet@v6
 
       - name: Test
-        #run: dotnet test --logger GitHubActions "${t}" -c ${{ matrix.configuration }}
+        env:
+          TUNIT_DISABLE_GITHUB_REPORTER: true
         run: dotnet test -c ${{ matrix.configuration }}
 
   codeQl:
