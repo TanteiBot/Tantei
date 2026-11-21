@@ -7,7 +7,7 @@
   <PropertyGroup>
     <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
     <DotnetExtensionsVersion>11.0.0</DotnetExtensionsVersion>
-    <DotnetSeparateExtensionsVersion>11.0.0</DotnetSeparateExtensionsVersion>  
+    <DotnetSeparateExtensionsVersion>11.0.1</DotnetSeparateExtensionsVersion>  
     <GraphQLClientVersion>6.1.0</GraphQLClientVersion>
     <DSharpPlusVersion>4.5.3</DSharpPlusVersion>
     <VisualStudioThreadingVersion>18.12.1</VisualStudioThreadingVersion>
@@ -46,7 +46,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageVersion>
-    <PackageVersion Include="EntityFrameworkCore.Exceptions.Sqlite" Version="10.0.2" />
+    <PackageVersion Include="EntityFrameworkCore.Exceptions.Sqlite" Version="11.0.0" />
 
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(DotnetExtensionsVersion)" />
@@ -149,5 +149,6 @@
     <PackageVersion Include="Microsoft.Build.Tasks.Core" Version="18.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.9.0" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageVersion Include="SQLite" Version="3.54.1" />
   </ItemGroup>
 </Project>
