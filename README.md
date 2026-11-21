@@ -44,7 +44,7 @@ Prerequisites: [Docker](https://docs.docker.com/get-started/get-docker/) (Podman
 - Switch back to directory `tantei` directory you created in first step and start the app with `docker compose up`
 
 #### Running on bare metal
-Prerequisites: [ASP.NET Core Runtime 10](https://get.dot.net/10), wget, unzip
+Prerequisites: [ASP.NET Core Runtime 11](https://get.dot.net/11), wget, unzip
 
 - Create a directory for the bot, `cd` there and obtain latest release from GitHub `wget https://github.com/TanteiBot/Tantei/releases/latest/download/Tantei.zip`
 - `unzip Tantei.zip && cd output`
