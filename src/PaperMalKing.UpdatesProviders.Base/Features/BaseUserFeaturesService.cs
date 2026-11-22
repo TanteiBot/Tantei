@@ -50,7 +50,7 @@ public abstract class BaseUserFeaturesService<[DynamicallyAccessedMembers(Dynami
 		await db.SaveChangesAndThrowOnNoneAsync(CancellationToken.None);
 	}
 
-	protected abstract ValueTask DisableFeatureCleanupAsync(DatabaseContext db, TUser user, TFeature featureToDisable);
+	protected abstract Task DisableFeatureCleanupAsync(DatabaseContext db, TUser user, TFeature featureToDisable);
 
 	[SuppressMessage("Minor Code Smell", "S3257:Declarations and initializations should be as concise as possible", Justification = "False positive")]
 	public string EnabledFeatures(ulong userId)

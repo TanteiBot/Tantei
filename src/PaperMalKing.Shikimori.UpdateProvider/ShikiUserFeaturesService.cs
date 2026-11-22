@@ -78,7 +78,7 @@ internal sealed class ShikiUserFeaturesService(IShikiClient _client, ILogger<Shi
 		await db.SaveChangesAndThrowOnNoneAsync(CancellationToken.None);
 	}
 
-	protected override ValueTask DisableFeatureCleanupAsync(DatabaseContext db, ShikiUser user, ShikiUserFeatures featureToDisable)
+	protected override Task DisableFeatureCleanupAsync(DatabaseContext db, ShikiUser user, ShikiUserFeatures featureToDisable)
 	{
 		if (featureToDisable == ShikiUserFeatures.Favourites)
 		{
@@ -90,6 +90,6 @@ internal sealed class ShikiUserFeaturesService(IShikiClient _client, ILogger<Shi
 			user.Achievements = [];
 		}
 
-		return ValueTask.CompletedTask;
+		return Task.CompletedTask;
 	}
 }
