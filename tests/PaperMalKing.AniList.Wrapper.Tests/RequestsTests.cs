@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
+using System.Text.Json;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.AniList.Wrapper.GraphQL;
@@ -181,7 +182,7 @@ public sealed class RequestsTests
 	{
 		var request = Requests.CheckForUpdatesRequest(1u, 1, 0L, 1, 1, RequestOptions.All);
 
-		await Assert.That(SuppliedVariableNames(request.Variables)).IsEqualTo(DeclaredVariableNames(request.Query!));
+		await Assert.That(SuppliedVariableNames(request)).IsEqualTo(DeclaredVariableNames(request.Query!));
 		GraphQlAssertions.AssertValidGraphQl(request.Query!);
 	}
 
@@ -191,7 +192,7 @@ public sealed class RequestsTests
 		var ids = new[] { 1u };
 		var request = Requests.FavouritesInfoRequest(1, ids, ids, ids, ids, ids, RequestOptions.All);
 
-		await Assert.That(SuppliedVariableNames(request.Variables)).IsEqualTo(DeclaredVariableNames(request.Query!));
+		await Assert.That(SuppliedVariableNames(request)).IsEqualTo(DeclaredVariableNames(request.Query!));
 		GraphQlAssertions.AssertValidGraphQl(request.Query!);
 	}
 
@@ -219,12 +220,10 @@ public sealed class RequestsTests
 		return string.Join(',', names);
 	}
 
-	private static string SuppliedVariableNames(object? variables)
+	private static string SuppliedVariableNames(global::GraphQL.GraphQLRequest request)
 	{
-		var source = variables ?? throw new ArgumentNullException(nameof(variables));
-		var names = source is IReadOnlyDictionary<string, object?> dictionary
-			? dictionary.Keys
-			: source.GetType().GetProperties().Select(p => p.Name);
+		using var body = JsonDocument.Parse(AniListGraphQLSerializer.Create().SerializeToString(request));
+		var names = body.RootElement.GetProperty("variables").EnumerateObject().Select(static p => p.Name);
 		return string.Join(',', names.Order(StringComparer.Ordinal));
 	}
 }

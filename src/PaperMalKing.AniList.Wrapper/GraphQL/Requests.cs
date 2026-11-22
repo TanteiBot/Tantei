@@ -10,43 +10,16 @@ namespace PaperMalKing.AniList.Wrapper.GraphQL;
 internal static class Requests
 {
 	public static GraphQLRequest GetUserInitialInfoByUsernameRequest(string username, byte favouritePage) =>
-		new(Queries.GetUserInitialInfoByUsernameQuery, new
-		{
-			username,
-			favouritePage,
-		});
+		new(Queries.GetUserInitialInfoByUsernameQuery, new UserInitialInfoVariables(username, favouritePage));
 
 	public static GraphQLRequest CheckForUpdatesRequest(uint userId, byte page, long activityTimeStamp, ushort perChunk, ushort chunk, RequestOptions options) =>
-		new(
-			UpdateCheckQueryBuilder.Build(options),
-			new
-			{
-				userId,
-				page,
-				activitiesFilterTimeStamp = activityTimeStamp,
-				perChunk,
-				chunk,
-			});
+		new(UpdateCheckQueryBuilder.Build(options), new CheckForUpdatesVariables(userId, page, activityTimeStamp, perChunk, chunk));
 
 	public static GraphQLRequest FavouritesInfoRequest(byte page, uint[] animeIds, uint[] mangaIds, uint[] charIds, uint[] staffIds, uint[] studioIds, RequestOptions options) =>
-		new(
-			FavouritesInfoQueryBuilder.Build(options),
-			new
-			{
-				page,
-				animeIds,
-				mangaIds,
-				charIds,
-				staffIds,
-				studioIds,
-			});
+		new(FavouritesInfoQueryBuilder.Build(options), new FavouritesInfoVariables(page, animeIds, mangaIds, charIds, staffIds, studioIds));
 
 	public static GraphQLRequest MediaByIdWithSeyuRequest(uint id, ListType type) =>
-		new(Queries.MediaByIdWithSeyuQuery, new
-		{
-			id,
-			type,
-		});
+		new(Queries.MediaByIdWithSeyuQuery, new MediaByIdVariables(id, type));
 
 	public static GraphQLRequest SearchMediaRequest(string query, RequestOptions options, ListType type, MediaFormat? format, uint? userId)
 	{
