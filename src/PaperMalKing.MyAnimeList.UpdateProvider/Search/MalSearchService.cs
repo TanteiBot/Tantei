@@ -29,18 +29,18 @@ internal sealed class MalSearchService(IMyAnimeListClient _client, SearchOrchest
 		{
 			var mangaResults = await _client.SearchMangaAsync(request.RawQuery, request.IncludeNsfw, cancellationToken).ConfigureAwait(false);
 			var mangaFilter = request.Filter?.As<MangaMediaType>();
-			var mangaCandidates = mangaResults.Select(result => MalMediaCandidate.Create<MangaMediaType, MangaPublishingStatus>(
+			var mangaCandidates = mangaResults.Select(result => MalMediaCandidate.Create(
 				result,
-				mangaFilter,
+				mangaFilter is not { } filter || result.MediaType == filter,
 				(context, ct) => MalMediaEmbeds.BuildAsync(result, features, _client, context.RequesterDisplayName, context.RequesterAvatarUrl, ct)));
 			return SearchEvaluator.Evaluate(request.QueryKey, mangaCandidates, applyTypeFilter: mangaFilter.HasValue);
 		}
 
 		var animeResults = await _client.SearchAnimeAsync(request.RawQuery, request.IncludeNsfw, cancellationToken).ConfigureAwait(false);
 		var animeFilter = request.Filter?.As<AnimeMediaType>();
-		var animeCandidates = animeResults.Select(result => MalMediaCandidate.Create<AnimeMediaType, AnimeAiringStatus>(
+		var animeCandidates = animeResults.Select(result => MalMediaCandidate.Create(
 			result,
-			animeFilter,
+			animeFilter is not { } filter || result.MediaType == filter,
 			(context, ct) => MalMediaEmbeds.BuildAsync(result, features, _client, context.RequesterDisplayName, context.RequesterAvatarUrl, ct)));
 		return SearchEvaluator.Evaluate(request.QueryKey, animeCandidates, applyTypeFilter: animeFilter.HasValue);
 	}

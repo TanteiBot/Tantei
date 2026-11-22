@@ -30,7 +30,7 @@ public sealed class MalMediaCandidateTests
 	{
 		var media = Anime(1U, Monster, synonyms: [MonsterStory], japanese: MonsterNative, english: Kaibutsu);
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.MatchTitles).Contains((Monster, MatchRank.Primary));
 		await Assert.That(candidate.MatchTitles).Contains((MonsterStory, MatchRank.Synonym));
@@ -43,7 +43,7 @@ public sealed class MalMediaCandidateTests
 	{
 		var media = Anime(1U, Monster);
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.PrimaryTitle).IsEqualTo(Monster);
 	}
@@ -53,35 +53,21 @@ public sealed class MalMediaCandidateTests
 	{
 		var media = Anime(1U, Monster, listUserCount: MonsterMembers);
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.Popularity).IsEqualTo(MonsterMembers);
 	}
 
 	[Test]
-	public async Task PassesTypeFilterComparesTheAnimeMediaTypeToTheRequestedFilter()
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task PassesTypeFilterIsTheGivenTypeFilterOutcome(bool passesTypeFilter)
 	{
-		var media = Anime(1U, Monster, mediaType: AnimeMediaType.TV);
+		var media = Anime(1U, Monster);
 
-		var matching = MalMediaCandidate.Create(media, AnimeMediaType.TV, NoEmbed);
-		var mismatched = MalMediaCandidate.Create(media, AnimeMediaType.Movie, NoEmbed);
-		var unfiltered = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter, NoEmbed);
 
-		await Assert.That(matching.PassesTypeFilter).IsTrue();
-		await Assert.That(mismatched.PassesTypeFilter).IsFalse();
-		await Assert.That(unfiltered.PassesTypeFilter).IsTrue();
-	}
-
-	[Test]
-	public async Task PassesTypeFilterComparesTheMangaMediaTypeToTheRequestedFilter()
-	{
-		var media = Manga(1U, MangaMediaType.LightNovel);
-
-		var matching = MalMediaCandidate.Create(media, MangaMediaType.LightNovel, NoEmbed);
-		var mismatched = MalMediaCandidate.Create(media, MangaMediaType.Manga, NoEmbed);
-
-		await Assert.That(matching.PassesTypeFilter).IsTrue();
-		await Assert.That(mismatched.PassesTypeFilter).IsFalse();
+		await Assert.That(candidate.PassesTypeFilter).IsEqualTo(passesTypeFilter);
 	}
 
 	[Test]
@@ -100,7 +86,7 @@ public sealed class MalMediaCandidateTests
 			StartDate = new(AnimeSeasonYear, 1, 1),
 		};
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.OptionDescription).IsEqualTo(
 			$"TV · {AnimeSeasonYear.ToString(CultureInfo.InvariantCulture)} · ★ 8.88 · 1.4M members");
@@ -115,7 +101,7 @@ public sealed class MalMediaCandidateTests
 			startDate: new(AnimeStartDateYear, 4, 7),
 			startSeason: new() { Season = AnimeSeason.Spring, Year = AnimeSeasonYear });
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.OptionDescription).Contains(AnimeStartDateYear.ToString(CultureInfo.InvariantCulture));
 	}
@@ -125,7 +111,7 @@ public sealed class MalMediaCandidateTests
 	{
 		var media = Manga(1U, MangaMediaType.LightNovel, startDate: new(MangaStartYear, 9, 1));
 
-		var candidate = MalMediaCandidate.Create(media, mediaTypeFilter: null, NoEmbed);
+		var candidate = MalMediaCandidate.Create(media, passesTypeFilter: true, NoEmbed);
 
 		await Assert.That(candidate.OptionDescription).IsEqualTo(
 			$"Light novel · {MangaStartYear.ToString(CultureInfo.InvariantCulture)} · 0 members");
@@ -135,7 +121,6 @@ public sealed class MalMediaCandidateTests
 		uint id,
 		string title,
 		uint listUserCount = 0U,
-		AnimeMediaType mediaType = AnimeMediaType.TV,
 		IReadOnlyList<string?>? synonyms = null,
 		string? japanese = null,
 		string? english = null,
@@ -144,7 +129,7 @@ public sealed class MalMediaCandidateTests
 		{
 			Id = id,
 			PrimaryTitle = title,
-			MediaType = mediaType,
+			MediaType = AnimeMediaType.TV,
 			Status = AnimeAiringStatus.Unknown,
 			Episodes = 0U,
 			ListUserCount = listUserCount,

@@ -116,6 +116,45 @@ public sealed class MalSearchServiceTests
 	}
 
 	[Test]
+	public async Task AnAnimeTypeFilterMatchingTheResultKeepsIt()
+	{
+		var client = new FakeMyAnimeListSearchClient { AnimeResults = AnimeResults(Anime(1, Query)), };
+		var target = new FakeSearchMessageTarget();
+		using var scope = new ServiceScope(client);
+
+		await scope.Service.SearchAnimeAsync(new FakeSearchInvocation(target), Query, AnimeMediaType.TV, CancellationToken.None);
+
+		await Assert.That(target.Posts.Single().Title).IsEqualTo(Query);
+		await Assert.That(Outcomes(scope)).IsEquivalentTo([nameof(SearchOutcomeKind.AutoPosted)]);
+	}
+
+	[Test]
+	public async Task AMangaTypeFilterMatchingTheResultKeepsIt()
+	{
+		var client = new FakeMyAnimeListSearchClient { MangaResults = MangaResults(Manga(1, Query)), };
+		var target = new FakeSearchMessageTarget();
+		using var scope = new ServiceScope(client);
+
+		await scope.Service.SearchMangaAsync(new FakeSearchInvocation(target), Query, MangaMediaType.Manga, CancellationToken.None);
+
+		await Assert.That(target.Posts.Single().Title).IsEqualTo(Query);
+		await Assert.That(Outcomes(scope)).IsEquivalentTo([nameof(SearchOutcomeKind.AutoPosted)]);
+	}
+
+	[Test]
+	public async Task AMangaTypeFilterThatRemovesEveryFloorSurvivorSaysSo()
+	{
+		var client = new FakeMyAnimeListSearchClient { MangaResults = MangaResults(Manga(1, Query)), };
+		var target = new FakeSearchMessageTarget();
+		using var scope = new ServiceScope(client);
+
+		await scope.Service.SearchMangaAsync(new FakeSearchInvocation(target), Query, MangaMediaType.LightNovel, CancellationToken.None);
+
+		await Assert.That(target.Edits.Single().Content).IsEqualTo(SearchMessages.TypeFilterEmpty(Query));
+		await Assert.That(Outcomes(scope)).IsEquivalentTo([nameof(SearchOutcomeKind.TypeFilterEmpty)]);
+	}
+
+	[Test]
 	public async Task ASoleSurvivingResultIsPostedPubliclyBeforeTheEphemeralIsDeleted()
 	{
 		var client = new FakeMyAnimeListSearchClient { AnimeResults = AnimeResults(Anime(1, Query)), };
