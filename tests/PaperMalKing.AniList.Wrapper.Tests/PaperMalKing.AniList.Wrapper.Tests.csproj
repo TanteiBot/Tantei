@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\PaperMalKing.AniList.Wrapper.Abstractions\PaperMalKing.AniList.Wrapper.Abstractions.csproj" />
+      <PackageReference Include="GraphQL.Client" />
+      <PackageReference Include="GraphQL.Client.Serializer.SystemTextJson" />
       <PackageReference Include="GraphQL.Primitives" />
       <ProjectReference Include="..\..\src\PaperMalKing.AniList.Wrapper\PaperMalKing.AniList.Wrapper.csproj" />
       <ProjectReference Include="..\Tantei.TestSupport.GraphQl\Tantei.TestSupport.GraphQl.csproj" />
