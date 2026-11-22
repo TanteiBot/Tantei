@@ -8,7 +8,7 @@ using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official;
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 
-public abstract class BaseSearchResult
+public closed class BaseSearchResult
 {
 	[JsonPropertyName("id")]
 	public required uint Id { get; init; }
@@ -41,15 +41,4 @@ public abstract class BaseSearchResult
 
 	[JsonPropertyName("nsfw")]
 	public NsfwCategory? Nsfw { get; init; }
-}
-
-public abstract class BaseSearchResult<TMediaType, TStatus> : BaseSearchResult
-	where TMediaType : unmanaged, Enum
-	where TStatus : unmanaged, Enum
-{
-	[JsonPropertyName("media_type")]
-	public required TMediaType MediaType { get; init; }
-
-	[JsonPropertyName("status")]
-	public required TStatus Status { get; init; }
 }
