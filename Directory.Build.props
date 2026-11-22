@@ -1,7 +1,6 @@
 <Project>
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
-        <LangVersion>preview</LangVersion>
         <OutputType>Library</OutputType>
         
         <!-- Debug -->
@@ -36,7 +35,7 @@
         <Features>strict;runtime-async=on</Features>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-        <AnalysisLevel>preview</AnalysisLevel>
+        <AnalysisLevel>latest</AnalysisLevel>
         <EnableNETAnalyzers>true</EnableNETAnalyzers>
         <AnalysisMode>All</AnalysisMode>
         <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
@@ -151,7 +150,6 @@
     <Choose>
         <When Condition="'$(Configuration)' == 'Debug'">
             <PropertyGroup>
-                <EnablePreviewFeatures>true</EnablePreviewFeatures>
                 <WarningsNotAsErrors>$(WarningsNotAsErrors);
                     CA1031; <!--Modify to catch a more specific allowed exception type, or rethrow the exception-->
                     CA1822;
