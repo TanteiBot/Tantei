@@ -2,9 +2,6 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Net;
-using Microsoft.Extensions.Logging.Abstractions;
-using PaperMalKing.MyAnimeList.Wrapper.Abstractions;
-using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.AnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
@@ -26,7 +23,7 @@ public sealed class MyAnimeListClientSearchTests
 		using var handler = new FakeHttpMessageHandler(request =>
 		{
 			capturedRequest = request;
-			return JsonResponse(
+			return MyAnimeListClientScope.JsonResponse(
 				"{\"data\":[{\"node\":{\"id\":5114,\"title\":\"Fullmetal Alchemist: Brotherhood\"," +
 				"\"main_picture\":{\"medium\":\"https://example.test/medium.jpg\",\"large\":\"https://example.test/large.jpg\"}," +
 				"\"alternative_titles\":{\"synonyms\":[],\"en\":\"\",\"ja\":null},\"media_type\":\"future_anime_type\"," +
@@ -35,7 +32,7 @@ public sealed class MyAnimeListClientSearchTests
 				"\"genres\":[{\"name\":\"Action\"}],\"synopsis\":\"Two brothers search for a Philosopher's Stone.\"," +
 				"\"nsfw\":\"white\"}}]}");
 		});
-		using var scope = new ClientScope(handler);
+		using var scope = new MyAnimeListClientScope(handler);
 		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
 
 		var response = await scope.Client.SearchAnimeAsync("Fate/Zero & 日本", includeNsfw: true, cancellationToken);
@@ -47,7 +44,7 @@ public sealed class MyAnimeListClientSearchTests
 		await Assert.That(uri.Query).Contains("limit=100");
 		await Assert.That(uri.Query).Contains("offset=0");
 		await Assert.That(uri.Query).Contains("nsfw=true");
-		await Assert.That(GetFields(uri)).IsEquivalentTo([
+		await Assert.That(MyAnimeListClientScope.GetFields(uri)).IsEquivalentTo([
 			"id",
 			"title",
 			"main_picture",
@@ -97,14 +94,14 @@ public sealed class MyAnimeListClientSearchTests
 		using var handler = new FakeHttpMessageHandler(request =>
 		{
 			capturedRequest = request;
-			return JsonResponse(
+			return MyAnimeListClientScope.JsonResponse(
 				"{\"data\":[{\"node\":{\"id\":2,\"title\":\"Berserk\",\"alternative_titles\":{}," +
 				"\"media_type\":\"future_manga_type\",\"status\":\"currently_publishing\",\"num_chapters\":380," +
 				"\"num_volumes\":43,\"start_date\":\"1989-08-25\",\"num_list_users\":700000}},{\"node\":{\"id\":3," +
 				"\"title\":\"Vagabond\",\"media_type\":\"manga\",\"status\":\"on_hiatus\",\"num_chapters\":327," +
 				"\"num_volumes\":37,\"num_list_users\":400000,\"genres\":null}}]}");
 		});
-		using var scope = new ClientScope(handler);
+		using var scope = new MyAnimeListClientScope(handler);
 		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
 
 		var response = await scope.Client.SearchMangaAsync("Blue Lock", includeNsfw: false, cancellationToken);
@@ -116,7 +113,7 @@ public sealed class MyAnimeListClientSearchTests
 		await Assert.That(uri.Query).Contains("limit=100");
 		await Assert.That(uri.Query).Contains("offset=0");
 		await Assert.That(uri.Query).DoesNotContain("nsfw=");
-		await Assert.That(GetFields(uri)).IsEquivalentTo([
+		await Assert.That(MyAnimeListClientScope.GetFields(uri)).IsEquivalentTo([
 			"id",
 			"title",
 			"main_picture",
@@ -160,7 +157,7 @@ public sealed class MyAnimeListClientSearchTests
 	public async Task SearchPreservesNonSuccessStatus(string mediaPath)
 	{
 		using var handler = new FakeHttpMessageHandler(_ => new(HttpStatusCode.Forbidden));
-		using var scope = new ClientScope(handler);
+		using var scope = new MyAnimeListClientScope(handler);
 		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
 		HttpStatusCode? statusCode = null;
 
@@ -181,59 +178,5 @@ public sealed class MyAnimeListClientSearchTests
 		}
 
 		await Assert.That(statusCode).IsEqualTo(HttpStatusCode.Forbidden);
-	}
-
-	private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
-	{
-		Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
-	};
-
-	private static string[] GetFields(Uri uri)
-	{
-		var fieldsPart = uri.Query[1..].Split('&', StringSplitOptions.RemoveEmptyEntries)
-			.Single(static part => part.StartsWith("fields=", StringComparison.Ordinal));
-		return Uri.UnescapeDataString(fieldsPart["fields=".Length..]).Split(',');
-	}
-
-	private sealed class ClientScope : IDisposable
-	{
-		private readonly FakeHttpMessageHandler _unofficialHandler;
-		private readonly HttpClient _unofficialClient;
-		private readonly HttpClient _officialClient;
-
-		public ClientScope(HttpMessageHandler officialHandler)
-		{
-			this._unofficialHandler = new(_ => throw new InvalidOperationException("The unofficial client should not be used"));
-			this._unofficialClient = new(this._unofficialHandler, disposeHandler: false);
-			this._officialClient = new(officialHandler, disposeHandler: false);
-			this.Client = new(NullLogger<MyAnimeListClient>.Instance, this._unofficialClient, this._officialClient, new UnusedEnrichment());
-		}
-
-		public MyAnimeListClient Client { get; }
-
-		public void Dispose()
-		{
-			this._unofficialClient.Dispose();
-			this._officialClient.Dispose();
-			this._unofficialHandler.Dispose();
-		}
-	}
-
-	private sealed class UnusedEnrichment : IMyAnimeListEnrichment
-	{
-		public Task<MediaInfo> GetAnimeDetailsAsync(long id, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-		public Task<MediaInfo> GetMangaDetailsAsync(long id, CancellationToken cancellationToken) => throw new InvalidOperationException();
-
-		public Task<IReadOnlyList<SeyuInfo>> GetAnimeSeiyuAsync(long id, CancellationToken cancellationToken) =>
-			throw new InvalidOperationException();
-
-		public Task<EntityInfo> GetCharacterInfoAsync(long id, bool withDescription, CancellationToken cancellationToken) =>
-			throw new InvalidOperationException();
-
-		public Task<EntityInfo> GetPersonInfoAsync(long id, bool withDescription, CancellationToken cancellationToken) =>
-			throw new InvalidOperationException();
-
-		public Task<EntityInfo> GetStudioInfoAsync(long id, CancellationToken cancellationToken) => throw new InvalidOperationException();
 	}
 }
