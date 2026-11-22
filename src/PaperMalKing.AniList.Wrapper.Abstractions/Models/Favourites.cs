@@ -19,7 +19,7 @@ public sealed class Favourites
 	[JsonPropertyName("anime")]
 	public Connection<IdentifiableFavourite> Anime
 	{
-		[Obsolete("This property is used only for JSON deserialization", true)]
+		[Obsolete("This property is used only for JSON deserialization")]
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		get => ThrowNotSupportedException();
 		init
@@ -37,7 +37,7 @@ public sealed class Favourites
 	[JsonPropertyName("manga")]
 	public Connection<IdentifiableFavourite> Manga
 	{
-		[Obsolete("This property is used only for JSON deserialization", true)]
+		[Obsolete("This property is used only for JSON deserialization")]
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		get => ThrowNotSupportedException();
 		init
@@ -55,7 +55,7 @@ public sealed class Favourites
 	[JsonPropertyName("characters")]
 	public Connection<IdentifiableFavourite> Characters
 	{
-		[Obsolete("This property is used only for JSON deserialization", true)]
+		[Obsolete("This property is used only for JSON deserialization")]
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		get => ThrowNotSupportedException();
 		init
@@ -73,7 +73,7 @@ public sealed class Favourites
 	[JsonPropertyName("staff")]
 	public Connection<IdentifiableFavourite> Staff
 	{
-		[Obsolete("This property is used only for JSON deserialization", true)]
+		[Obsolete("This property is used only for JSON deserialization")]
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		get => ThrowNotSupportedException();
 		init
@@ -91,7 +91,7 @@ public sealed class Favourites
 	[JsonPropertyName("studios")]
 	public Connection<IdentifiableFavourite> Studios
 	{
-		[Obsolete("This property is used only for JSON deserialization", true)]
+		[Obsolete("This property is used only for JSON deserialization")]
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		get => ThrowNotSupportedException();
 		init
