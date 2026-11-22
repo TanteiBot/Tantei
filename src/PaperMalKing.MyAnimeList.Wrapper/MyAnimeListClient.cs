@@ -4,7 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
-using System.Text.Json.Serialization.Metadata;
 using AngleSharp;
 using AngleSharp.Dom;
 using Microsoft.Extensions.Logging;
@@ -104,50 +103,46 @@ public sealed class MyAnimeListClient : IMyAnimeListClient
 
 		username = WebUtility.UrlEncode(username);
 		var url = Constants.BaseOfficialApiUrl + TListType.LatestUpdatesUrl(username, requestOptions);
-		var response = (ListQueryResult<TE, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>)(await this._officialApiHttpClient
-			.GetFromJsonAsync(url,
-				typeof(ListQueryResult<TE, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>),
-				JsonContext.Default,
-				cancellationToken) ?? ListQueryResult<TE, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>.Empty);
+		var response = await this._officialApiHttpClient.GetFromJsonAsync(url,
+				JsonContext.Default.Options.GetTypeInfo<ListQueryResult<TE, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>>(),
+				cancellationToken) ?? ListQueryResult<TE, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>.Empty;
 
 		return response.Data;
 	}
 
 	public Task<IReadOnlyList<AnimeSearchResult>> SearchAnimeAsync(string query, bool includeNsfw, CancellationToken cancellationToken) =>
-		this.SearchAsync("anime", query, AnimeSearchFields, includeNsfw, JsonContext.Default.SearchResponseAnimeSearchResult, cancellationToken);
+		this.SearchAsync("anime", query, AnimeSearchFields, includeNsfw, cancellationToken);
 
 	public Task<IReadOnlyList<MangaSearchResult>> SearchMangaAsync(string query, bool includeNsfw, CancellationToken cancellationToken) =>
-		this.SearchAsync("manga", query, MangaSearchFields, includeNsfw, JsonContext.Default.SearchResponseMangaSearchResult, cancellationToken);
+		this.SearchAsync("manga", query, MangaSearchFields, includeNsfw, cancellationToken);
 
 	private async Task<IReadOnlyList<TResult>> SearchAsync<TResult>(
 		string mediaPath,
 		string query,
 		string fields,
 		bool includeNsfw,
-		JsonTypeInfo<SearchResponse<TResult>> jsonTypeInfo,
 		CancellationToken cancellationToken)
 	{
 		var url = CreateSearchUrl(mediaPath, query, fields, includeNsfw);
-		var response = await this._officialApiHttpClient.GetFromJsonAsync(url, jsonTypeInfo, cancellationToken);
+		var response = await this._officialApiHttpClient.GetFromJsonAsync(url, JsonContext.Default.Options.GetTypeInfo<SearchResponse<TResult>>(), cancellationToken);
 		return response?.Results.Select(static envelope => envelope.Result).ToArray() ?? [];
 	}
 
 	public Task<AnimeSearchResult?> GetAnimeByIdAsync(uint id, CancellationToken cancellationToken) =>
-		this.GetByIdAsync("anime", id, AnimeSearchFields, JsonContext.Default.AnimeSearchResult, cancellationToken);
+		this.GetByIdAsync("anime", id, AnimeSearchFields, cancellationToken);
 
 	public Task<MangaSearchResult?> GetMangaByIdAsync(uint id, CancellationToken cancellationToken) =>
-		this.GetByIdAsync("manga", id, MangaSearchFields, JsonContext.Default.MangaSearchResult, cancellationToken);
+		this.GetByIdAsync("manga", id, MangaSearchFields, cancellationToken);
 
 	private Task<TResult?> GetByIdAsync<TResult>(
 		string mediaPath,
 		uint id,
 		string fields,
-		JsonTypeInfo<TResult> jsonTypeInfo,
 		CancellationToken cancellationToken)
 		where TResult : BaseSearchResult
 	{
 		var url = $"{Constants.BaseOfficialApiUrl}/{mediaPath}/{id.ToString(CultureInfo.InvariantCulture)}?fields={fields}";
-		return this._officialApiHttpClient.GetFromJsonAsync(url, jsonTypeInfo, cancellationToken);
+		return this._officialApiHttpClient.GetFromJsonAsync(url, JsonContext.Default.Options.GetTypeInfo<TResult>(), cancellationToken);
 	}
 
 	public Task<MediaInfo> GetAnimeDetailsAsync(long id, CancellationToken cancellationToken) =>
