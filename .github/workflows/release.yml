@@ -11,7 +11,9 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
-    
+    permissions:
+      contents: write
+
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,11 +42,6 @@ jobs:
         run: zip -9 -r Tantei.zip output/
 
       - name: Add asset to release
-        uses: actions/upload-release-asset@v1
+        run: gh release upload ${{ github.event.release.tag_name }} Tantei.zip --clobber
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./Tantei.zip
-          asset_content_type: application/zip
-          asset_name: Tantei.zip
+          GH_TOKEN: ${{ github.token }}
