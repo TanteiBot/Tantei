@@ -27,6 +27,7 @@ Prerequisites: [Docker](https://docs.docker.com/get-started/get-docker/) (Podman
 - Edit the file, replace `<path-to-config-directory>` with the path where the config file for Tantei will be stored.
 
   Replace `<path-to-data-directory>` with the path where the data for Tantei (database file) will be stored.
+  The website's sign-in keys are kept under the data directory too (`/data/dataprotection-keys`), so `/config` can stay read-only.
 - In the directory, which you used to replace `<path-to-config-directory>`, create a file `appsettings.Production.json`, copy structure of its contents [from the repo](https://github.com/TanteiBot/Tantei/blob/release/v2/src/PaperMalKing/template.appsettings.Production.json)
 - Edit the newly created file, provide your Discord bot's token, ClientId and secret, which can be found on [Discord's website](https://discord.com/developers/applications)
 - By default bot tries to check updates from ALL available providers, to disable one, you need to set `DelayBetweenChecksInMilliseconds` in its section to -1. For example, here is how part of config may look like with disabled AniList provider

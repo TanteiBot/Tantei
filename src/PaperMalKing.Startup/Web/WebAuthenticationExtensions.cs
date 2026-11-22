@@ -149,10 +149,8 @@ public static class WebAuthenticationExtensions
 #if IsInContainer
 	private static string CreateDataProtectionKeysDirectory(WebOptions webOptions)
 	{
-		var keysDirectory = webOptions.DataProtectionKeysDirectory ??
-							Path.Combine(Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config", "dataprotection-keys");
-		Directory.CreateDirectory(keysDirectory);
-		return keysDirectory;
+		return DataProtectionKeysDirectory.Resolve(webOptions.DataProtectionKeysDirectory,
+			Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config", "/data");
 	}
 #endif
 }
