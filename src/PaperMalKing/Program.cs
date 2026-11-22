@@ -26,6 +26,7 @@ foreach (var dir in (Span<string>)[Environment.GetEnvironmentVariable("TANTEI_CO
 #endif
 
 builder.Services.AddWebAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddWebResponseCompression();
 
 builder.Services.AddSingleton<CreditsProvider>();
 
@@ -57,6 +58,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+app.UseResponseCompression();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
