@@ -16,6 +16,7 @@
         <NuGetAudit>true</NuGetAudit>
         <NuGetAuditLevel>low</NuGetAuditLevel>
         <NuGetAuditMode>all</NuGetAuditMode>
+        <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
         
         <!-- Misc -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -191,6 +192,8 @@
                     NU1902; <!-- Package has a known low moderate vulnerability -->
                     NU1903; <!-- Package has a known low high vulnerability -->
                     NU1904; <!-- Package has a known low critical vulnerability -->
+                    NETSDK1238;
+                    NETSDK1239;
                 </WarningsNotAsErrors>
             </PropertyGroup>
         </When>
