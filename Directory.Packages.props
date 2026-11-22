@@ -21,7 +21,6 @@
     <PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Telemetry.Abstractions" Version="$(DotnetSeparateExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http.Diagnostics" Version="$(DotnetSeparateExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(DotnetSeparateExtensionsVersion)" />
@@ -51,18 +50,15 @@
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="$(DotnetExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(DotnetExtensionsVersion)" />
 
     <!-- DI -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(DotnetExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(DotnetExtensionsVersion)" />
 
     <!-- Configuration -->
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(DotnetExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(DotnetExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(DotnetExtensionsVersion)" />
 
