@@ -71,13 +71,13 @@ internal sealed class MalUserFeaturesService(IMyAnimeListClient _client, ILogger
 		await db.SaveChangesAndThrowOnNoneAsync(CancellationToken.None);
 	}
 
-	protected override ValueTask DisableFeatureCleanupAsync(DatabaseContext db, MalUser user, MalUserFeatures featureToDisable)
+	protected override Task DisableFeatureCleanupAsync(DatabaseContext db, MalUser user, MalUserFeatures featureToDisable)
 	{
 		if (featureToDisable == MalUserFeatures.Favorites)
 		{
 			db.BaseMalFavorites.TagWith("Remove user's favorites when Favourites feature gets disabled").TagWithCallSite().Where(x => x.UserId == user.UserId).ExecuteDelete();
 		}
 
-		return ValueTask.CompletedTask;
+		return Task.CompletedTask;
 	}
 }
