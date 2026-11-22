@@ -111,10 +111,10 @@ public sealed class MyAnimeListClient : IMyAnimeListClient
 	}
 
 	public Task<IReadOnlyList<AnimeSearchResult>> SearchAnimeAsync(string query, bool includeNsfw, CancellationToken cancellationToken) =>
-		this.SearchAsync("anime", query, AnimeSearchFields, includeNsfw, cancellationToken);
+		this.SearchAsync<AnimeSearchResult>("anime", query, AnimeSearchFields, includeNsfw, cancellationToken);
 
 	public Task<IReadOnlyList<MangaSearchResult>> SearchMangaAsync(string query, bool includeNsfw, CancellationToken cancellationToken) =>
-		this.SearchAsync("manga", query, MangaSearchFields, includeNsfw, cancellationToken);
+		this.SearchAsync<MangaSearchResult>("manga", query, MangaSearchFields, includeNsfw, cancellationToken);
 
 	private async Task<IReadOnlyList<TResult>> SearchAsync<TResult>(
 		string mediaPath,
@@ -124,15 +124,17 @@ public sealed class MyAnimeListClient : IMyAnimeListClient
 		CancellationToken cancellationToken)
 	{
 		var url = CreateSearchUrl(mediaPath, query, fields, includeNsfw);
-		var response = await this._officialApiHttpClient.GetFromJsonAsync(url, JsonContext.Default.Options.GetTypeInfo<SearchResponse<TResult>>(), cancellationToken);
+		var response = await this._officialApiHttpClient.GetFromJsonAsync(url,
+			JsonContext.Default.Options.GetTypeInfo<SearchResponse<TResult>>(),
+			cancellationToken);
 		return response?.Results.Select(static envelope => envelope.Result).ToArray() ?? [];
 	}
 
 	public Task<AnimeSearchResult?> GetAnimeByIdAsync(uint id, CancellationToken cancellationToken) =>
-		this.GetByIdAsync("anime", id, AnimeSearchFields, cancellationToken);
+		this.GetByIdAsync<AnimeSearchResult>("anime", id, AnimeSearchFields, cancellationToken);
 
 	public Task<MangaSearchResult?> GetMangaByIdAsync(uint id, CancellationToken cancellationToken) =>
-		this.GetByIdAsync("manga", id, MangaSearchFields, cancellationToken);
+		this.GetByIdAsync<MangaSearchResult>("manga", id, MangaSearchFields, cancellationToken);
 
 	private Task<TResult?> GetByIdAsync<TResult>(
 		string mediaPath,
