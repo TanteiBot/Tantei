@@ -1,0 +1,4 @@
+{
+  "startupProject": "src/PaperMalKing",
+  "project": "src/PaperMalKing.Database.Migrations"
+}
