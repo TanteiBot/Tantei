@@ -14,6 +14,7 @@ internal static class ConfigEndpoints
 		endpoints.MapGet("/config",
 					 Ok<SiteConfigResponse> (InviteAuthorization inviteAuthorization) => TypedResults.Ok(new SiteConfigResponse(inviteAuthorization.Mode)))
 				 .AllowAnonymous()
+				 .ShortCircuit()
 				 .WithName("GetSiteConfig")
 				 .WithTags("Config");
 
