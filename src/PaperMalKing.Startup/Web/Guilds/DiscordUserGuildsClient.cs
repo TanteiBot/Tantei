@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
@@ -18,7 +18,7 @@ public sealed class DiscordUserGuildsClient(HttpClient _httpClient)
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 		using var response = await _httpClient.SendAsync(request, cancellationToken);
 		response.EnsureSuccessStatusCode();
-		var payload = await response.Content.ReadFromJsonAsync<IReadOnlyList<PartialGuildPayload>>(cancellationToken) ?? [];
+		var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.IReadOnlyListPartialGuildPayload, cancellationToken) ?? [];
 		return [.. payload.Select(Map)];
 	}
 
@@ -30,7 +30,7 @@ public sealed class DiscordUserGuildsClient(HttpClient _httpClient)
 		return new(id, payload.Name, iconUrl, permissions);
 	}
 
-	private sealed record PartialGuildPayload(
+	internal sealed record PartialGuildPayload(
 		[property: JsonPropertyName("id")] string Id,
 		[property: JsonPropertyName("name")] string Name,
 		[property: JsonPropertyName("icon")] string? Icon,
