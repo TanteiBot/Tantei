@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Collections.Concurrent;
@@ -33,7 +33,7 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 	{
 		try
 		{
-			var payload = await response.Content.ReadFromJsonAsync<ErrorPayload>(cancellationToken);
+			var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.ErrorPayload, cancellationToken);
 			return payload?.Error;
 		}
 		catch (JsonException)
@@ -106,7 +106,7 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 			return null;
 		}
 
-		var payload = await response.Content.ReadFromJsonAsync<TokenPayload>(cancellationToken);
+		var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.TokenPayload, cancellationToken);
 		if (payload is null)
 		{
 			_logger.TransientDiscordTokenRefreshFailure(discordUserId, response.StatusCode);
@@ -127,10 +127,10 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 		}
 	}
 
-	private sealed record TokenPayload(
+	internal sealed record TokenPayload(
 		[property: JsonPropertyName("access_token")] string AccessToken,
 		[property: JsonPropertyName("refresh_token")] string RefreshToken,
 		[property: JsonPropertyName("expires_in")] int ExpiresIn);
 
-	private sealed record ErrorPayload([property: JsonPropertyName("error")] string? Error);
+	internal sealed record ErrorPayload([property: JsonPropertyName("error")] string? Error);
 }
