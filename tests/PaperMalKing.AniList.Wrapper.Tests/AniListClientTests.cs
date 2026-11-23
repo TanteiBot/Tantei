@@ -1,10 +1,7 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Net;
-using System.Text;
 using System.Text.Json;
-using GraphQL.Client.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
@@ -128,40 +125,18 @@ public sealed class AniListClientTests
 
 	private sealed class Harness : IDisposable
 	{
-		private readonly FakeHttpMessageHandler _handler;
-		private readonly HttpClient _httpClient;
-		private readonly GraphQLHttpClient _graphQLClient;
-		private JsonDocument? _requestBody;
+		private readonly GraphQlStubEndpoint _endpoint;
 
 		public Harness(string responseJson)
 		{
-			this._handler = new FakeHttpMessageHandler(async (request, cancellationToken) =>
-			{
-				this._requestBody = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
-				return new HttpResponseMessage(HttpStatusCode.OK)
-				{
-					Content = new StringContent(responseJson, Encoding.UTF8, "application/json"),
-				};
-			});
-			this._httpClient = new HttpClient(this._handler, disposeHandler: false);
-			var options = new GraphQLHttpClientOptions
-			{
-				EndPoint = new("https://graphql.anilist.co"),
-			};
-			this._graphQLClient = new GraphQLHttpClient(options, AniListGraphQLSerializer.Create(), this._httpClient);
-			this.Client = new AniListClient(this._graphQLClient, NullLogger<AniListClient>.Instance);
+			this._endpoint = new GraphQlStubEndpoint(responseJson, new("https://graphql.anilist.co"), AniListGraphQLSerializer.Create());
+			this.Client = new AniListClient(this._endpoint.Client, NullLogger<AniListClient>.Instance);
 		}
 
 		public AniListClient Client { get; }
 
-		public JsonElement Variables => this._requestBody!.RootElement.GetProperty("variables");
+		public JsonElement Variables => this._endpoint.Variables;
 
-		public void Dispose()
-		{
-			this._requestBody?.Dispose();
-			this._graphQLClient.Dispose();
-			this._httpClient.Dispose();
-			this._handler.Dispose();
-		}
+		public void Dispose() => this._endpoint.Dispose();
 	}
 }

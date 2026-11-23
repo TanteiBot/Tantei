@@ -1,10 +1,7 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Net;
-using System.Text;
 using System.Text.Json;
-using GraphQL.Client.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using PaperMalKing.Common.Enums;
 using PaperMalKing.Shikimori.Wrapper.Abstractions;
@@ -103,48 +100,29 @@ public sealed class ShikiClientGraphQLTests
 
 	private sealed class Harness : IDisposable
 	{
-		private readonly FakeHttpMessageHandler _handler;
+		private readonly GraphQlStubEndpoint _endpoint;
 		private readonly FakeHttpMessageHandler _restHandler;
-		private readonly HttpClient _httpClient;
 		private readonly HttpClient _restClient;
-		private readonly GraphQLHttpClient _graphQLClient;
-		private JsonDocument? _requestBody;
 
 		public Harness(string responseJson)
 		{
-			this._handler = new FakeHttpMessageHandler(async (request, cancellationToken) =>
-			{
-				this._requestBody = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
-				return new HttpResponseMessage(HttpStatusCode.OK)
-				{
-					Content = new StringContent(responseJson, Encoding.UTF8, "application/json"),
-				};
-			});
+			this._endpoint = new GraphQlStubEndpoint(responseJson, new(Abstractions.Constants.GraphQlBaseUrl), ShikiGraphQLSerializer.Create());
 			this._restHandler = new(_ => throw new InvalidOperationException("The REST client should not be used"));
-			this._httpClient = new HttpClient(this._handler, disposeHandler: false);
 			this._restClient = new HttpClient(this._restHandler, disposeHandler: false);
-			var options = new GraphQLHttpClientOptions
-			{
-				EndPoint = new(Abstractions.Constants.GraphQlBaseUrl),
-			};
-			this._graphQLClient = new GraphQLHttpClient(options, ShikiGraphQLSerializer.Create(), this._httpClient);
-			this.Client = new ShikiClient(this._restClient, NullLogger<ShikiClient>.Instance, this._graphQLClient);
+			this.Client = new ShikiClient(this._restClient, NullLogger<ShikiClient>.Instance, this._endpoint.Client);
 		}
 
 		public ShikiClient Client { get; }
 
-		public JsonElement Variables => this._requestBody!.RootElement.GetProperty("variables");
+		public JsonElement Variables => this._endpoint.Variables;
 
-		public string Query => this._requestBody!.RootElement.GetProperty("query").GetString()!;
+		public string Query => this._endpoint.Query;
 
 		public void Dispose()
 		{
-			this._requestBody?.Dispose();
-			this._graphQLClient.Dispose();
-			this._httpClient.Dispose();
+			this._endpoint.Dispose();
 			this._restClient.Dispose();
 			this._restHandler.Dispose();
-			this._handler.Dispose();
 		}
 	}
 }
