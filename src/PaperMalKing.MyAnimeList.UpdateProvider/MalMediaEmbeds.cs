@@ -301,22 +301,13 @@ internal static class MalMediaEmbeds
 		string? avatarUrl)
 	{
 		ArgumentNullException.ThrowIfNull(result);
-		(string MediaPath, string? MediaType, string? Season, IReadOnlyList<Studio>? Studios, IReadOnlyList<Author>? Mangakas) media = result switch
+		var details = result switch
 		{
-			AnimeSearchResult anime => ("anime", HumanizeKnown(anime.MediaType), SeasonOf(anime.StartSeason), anime.Studios, null),
-			MangaSearchResult manga => ("manga", HumanizeKnown(manga.MediaType), null, null, manga.Authors),
+			AnimeSearchResult anime => new SearchMediaDetails("anime", HumanizeKnown(anime.MediaType), SeasonOf(anime.StartSeason), anime.Studios, Mangakas: null),
+			MangaSearchResult manga => new SearchMediaDetails("manga", HumanizeKnown(manga.MediaType), Season: null, Studios: null, manga.Authors),
 		};
 
-		return Build(
-			result,
-			new($"https://myanimelist.net/{media.MediaPath}/{result.Id.ToString(CultureInfo.InvariantCulture)}"),
-			features,
-			media.MediaType,
-			media.Season,
-			media.Studios,
-			media.Mangakas,
-			requesterDisplayName,
-			avatarUrl);
+		return Build(result, details, features, requesterDisplayName, avatarUrl);
 	}
 
 	private static string? HumanizeKnown<TEnum>(TEnum value)
@@ -383,15 +374,12 @@ internal static class MalMediaEmbeds
 
 	private static DiscordEmbedBuilder Build(
 		BaseSearchResult result,
-		Uri mediaUrl,
+		SearchMediaDetails details,
 		MalUserFeatures features,
-		string? mediaType,
-		string? season,
-		IReadOnlyList<Studio>? studios,
-		IReadOnlyList<Author>? mangakas,
 		string requesterDisplayName,
 		string? avatarUrl)
 	{
+		var mediaUrl = new Uri($"https://myanimelist.net/{details.MediaPath}/{result.Id.ToString(CultureInfo.InvariantCulture)}");
 		var builder = new DiscordEmbedBuilder()
 			.WithColor(Constants.MalBlue)
 			.WithMalUpdateProviderFooter();
@@ -422,15 +410,15 @@ internal static class MalMediaEmbeds
 
 		AddThumbnail(builder, result.Picture);
 
-		builder.AddFieldIfPresent("Type", features.HasFlag(MalUserFeatures.MediaFormat) ? mediaType : null, inline: true);
+		builder.AddFieldIfPresent("Type", features.HasFlag(MalUserFeatures.MediaFormat) ? details.MediaType : null, inline: true);
 		AddStatus(builder, result, features);
 		AddScore(builder, result);
 		AddTotal(builder, result);
-		builder.AddFieldIfPresent("Season", season, inline: true);
+		builder.AddFieldIfPresent("Season", details.Season, inline: true);
 		builder.AddFieldIfPresent("Members", result.ListUserCount.ToString("N0", CultureInfo.InvariantCulture), inline: true);
 
-		AddStudios(builder, studios, features);
-		AddAuthors(builder, mangakas, features);
+		AddStudios(builder, details.Studios, features);
+		AddAuthors(builder, details.Mangakas, features);
 		AddGenres(builder, result.Genres, features);
 
 		return builder;
@@ -593,4 +581,11 @@ internal static class MalMediaEmbeds
 		const int urlLimit = 2048;
 		return !string.IsNullOrWhiteSpace(url) && url.Length <= urlLimit;
 	}
+
+	private sealed record SearchMediaDetails(
+		string MediaPath,
+		string? MediaType,
+		string? Season,
+		IReadOnlyList<Studio>? Studios,
+		IReadOnlyList<Author>? Mangakas);
 }
