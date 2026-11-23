@@ -8,6 +8,8 @@
 
     <ItemGroup>
         <PackageReference Include="GraphQL-Parser" />
+        <PackageReference Include="GraphQL.Client" />
+        <ProjectReference Include="..\Tantei.TestSupport.Core\Tantei.TestSupport.Core.csproj" />
     </ItemGroup>
 
 </Project>
