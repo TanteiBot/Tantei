@@ -12,6 +12,7 @@ using PaperMalKing.Shikimori.Wrapper.Abstractions;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Media;
+using PaperMalKing.Shikimori.Wrapper.GraphQL;
 using PaperMalKing.Shikimori.Wrapper.Responses;
 
 namespace PaperMalKing.Shikimori.Wrapper;
@@ -23,7 +24,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	{
 		_logger.RequestingUserInfo(nickname);
 
-		var result = await _graphQlClient.SendQueryAsync<UserInfoResponse>(new(Queries.UserByNicknameQuery, new { nickname }), cancellationToken);
+		var result = await _graphQlClient.SendQueryAsync<UserInfoResponse>(new(Queries.UserByNicknameQuery, new UserByNicknameVariables(nickname)), cancellationToken);
 
 		return result.Data.Users[0];
 	}
@@ -93,7 +94,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	{
 		var query = type == ListEntryType.Anime ? Queries.GetAnimeQuery(requestOptions) : Queries.GetMangaQuery(requestOptions);
 
-		return new(query, new { ids = id.ToString(CultureInfo.InvariantCulture) });
+		return new(query, new MediaByIdsVariables(id.ToString(CultureInfo.InvariantCulture)));
 	}
 
 	public async Task<FavouritesInfo> GetFavouritesInfoAsync(FavouriteIds ids, RequestOptions options, CancellationToken cancellationToken)
@@ -172,7 +173,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	public async Task<IReadOnlyList<AnimeSearchMedia>> SearchAnimeAsync(string query, AnimeKind? kind, bool includeNsfw, CancellationToken cancellationToken)
 	{
 		_logger.SearchingMedia(ListEntryType.Anime, query, kind?.ToGraphQlKind(), includeNsfw);
-		var request = new GraphQLHttpRequest(Queries.GetAnimeSearchQuery(kind, includeNsfw), new { search = query });
+		var request = new GraphQLHttpRequest(Queries.GetAnimeSearchQuery(kind, includeNsfw), new MediaSearchVariables(query));
 
 		var response = await _graphQlClient.SendQueryAsync<MediaResponse<AnimeSearchMedia>>(request, cancellationToken);
 
@@ -182,7 +183,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	public async Task<IReadOnlyList<MangaSearchMedia>> SearchMangaAsync(string query, MangaKind? kind, bool includeNsfw, CancellationToken cancellationToken)
 	{
 		_logger.SearchingMedia(ListEntryType.Manga, query, kind?.ToGraphQlKind(), includeNsfw);
-		var request = new GraphQLHttpRequest(Queries.GetMangaSearchQuery(kind, includeNsfw), new { search = query });
+		var request = new GraphQLHttpRequest(Queries.GetMangaSearchQuery(kind, includeNsfw), new MediaSearchVariables(query));
 
 		var response = await _graphQlClient.SendQueryAsync<MediaResponse<MangaSearchMedia>>(request, cancellationToken);
 

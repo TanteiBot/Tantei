@@ -4,7 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using GraphQL.Client.Http;
-using GraphQL.Client.Serializer.SystemTextJson;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
@@ -16,6 +15,7 @@ using PaperMalKing.Shikimori.UpdateProvider.Achievements;
 using PaperMalKing.Shikimori.UpdateProvider.Search;
 using PaperMalKing.Shikimori.Wrapper;
 using PaperMalKing.Shikimori.Wrapper.Abstractions;
+using PaperMalKing.Shikimori.Wrapper.GraphQL;
 using PaperMalKing.UpdatesProviders.Base.Features;
 using PaperMalKing.UpdatesProviders.Base.Search;
 using PaperMalKing.UpdatesProviders.Base.UpdateProvider;
@@ -68,7 +68,7 @@ public static class ServiceCollectionExtensions
 			httpClient.BaseAddress = new(Wrapper.Abstractions.Constants.BaseUrl);
 
 			var graphQlClient = new GraphQLHttpClient(Wrapper.Abstractions.Constants.GraphQlBaseUrl,
-				new SystemTextJsonSerializer(new JsonSerializerOptions(JsonSerializerDefaults.Web)), factory.CreateClient(Constants.Name));
+				ShikiGraphQLSerializer.Create(), factory.CreateClient(Constants.Name));
 
 			return new(httpClient, logger, graphQlClient);
 		});
@@ -84,7 +84,7 @@ public static class ServiceCollectionExtensions
 		{
 			using var stream = File.OpenRead(achievementsPath);
 
-			nekoFileJson = JsonSerializer.Deserialize<NekoFileJson>(stream) ?? new NekoFileJson();
+			nekoFileJson = JsonSerializer.Deserialize(stream, NekoJsonContext.Default.NekoFileJson) ?? new NekoFileJson();
 		}
 
 		serviceCollection.AddSingleton<ShikiAchievementsService>((services) => new(nekoFileJson, services.GetRequiredService<ILogger<ShikiAchievementsService>>()));
