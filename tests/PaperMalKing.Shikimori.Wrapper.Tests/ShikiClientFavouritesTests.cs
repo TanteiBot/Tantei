@@ -4,9 +4,9 @@
 using System.Net;
 using System.Text;
 using GraphQL.Client.Http;
-using GraphQL.Client.Serializer.SystemTextJson;
 using Microsoft.Extensions.Logging.Abstractions;
 using PaperMalKing.Shikimori.Wrapper.Abstractions;
+using PaperMalKing.Shikimori.Wrapper.GraphQL;
 
 namespace PaperMalKing.Shikimori.Wrapper.Tests;
 
@@ -132,7 +132,7 @@ public sealed class ShikiClientFavouritesTests
 			};
 			this._graphQlHttpClient = new(handler, disposeHandler: false);
 			var options = new GraphQLHttpClientOptions { EndPoint = new(Abstractions.Constants.GraphQlBaseUrl) };
-			this._graphQlClient = new(options, new SystemTextJsonSerializer(), this._graphQlHttpClient);
+			this._graphQlClient = new(options, ShikiGraphQLSerializer.Create(), this._graphQlHttpClient);
 			this.Client = new(this._restClient, NullLogger<ShikiClient>.Instance, this._graphQlClient);
 		}
 
