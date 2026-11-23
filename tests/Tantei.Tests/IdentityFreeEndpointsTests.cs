@@ -7,10 +7,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,19 +64,15 @@ public sealed class IdentityFreeEndpointsTests
 
 	private sealed class ApiHost : IAsyncDisposable
 	{
-		private readonly WebApplication _app;
+		private readonly KestrelTestHost _host;
 		private readonly SqliteConnection _connection;
 		private readonly CountingApplicationOwners _owners;
-		private readonly HttpClientHandler _handler;
-		private readonly HttpClient _client;
 
-		private ApiHost(WebApplication app, SqliteConnection connection, CountingApplicationOwners owners, Uri address)
+		private ApiHost(KestrelTestHost host, SqliteConnection connection, CountingApplicationOwners owners)
 		{
-			this._app = app;
+			this._host = host;
 			this._connection = connection;
 			this._owners = owners;
-			this._handler = new() { UseCookies = false, AllowAutoRedirect = false, CheckCertificateRevocationList = true };
-			this._client = new(this._handler, disposeHandler: false) { BaseAddress = address };
 		}
 
 		public int OwnerLookups => this._owners.Lookups;
@@ -91,7 +83,6 @@ public sealed class IdentityFreeEndpointsTests
 			var owners = new CountingApplicationOwners();
 
 			var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
-			builder.WebHost.UseUrls("http://127.0.0.1:0");
 			builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
 			{
 				["Discord:ClientId"] = "test-client-id",
@@ -104,31 +95,31 @@ public sealed class IdentityFreeEndpointsTests
 			builder.Services.Replace(ServiceDescriptor.Singleton<IBotGuildPresence>(new FakeBotGuildPresence()));
 			builder.Services.AddSingleton<CreditsProvider>();
 
-			var app = builder.Build();
-			app.Use((context, next) =>
-			{
-				context.Request.Scheme = Uri.UriSchemeHttps;
-				return next(context);
-			});
-			app.UseRouting();
-			app.UseAuthentication();
-			app.UseAuthorization();
-			app.MapApiEndpoints();
-			app.MapPost(SignInPath, static async context =>
-			{
-				var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "111")], CookieAuthenticationDefaults.AuthenticationScheme);
-				await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
-			}).AllowAnonymous();
-
-			await app.StartAsync(CancellationToken.None);
-
-			var address = app.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single();
-			return new(app, connection, owners, new(address));
+			var host = await KestrelTestHost.StartAsync(
+				builder,
+				static app =>
+				{
+					app.UseRouting();
+					app.UseAuthentication();
+					app.UseAuthorization();
+					app.MapApiEndpoints();
+					app.MapPost(SignInPath, static async context =>
+					{
+						var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "111")], CookieAuthenticationDefaults.AuthenticationScheme);
+						await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+					}).AllowAnonymous();
+				},
+				static handler =>
+				{
+					handler.UseCookies = false;
+					handler.AllowAutoRedirect = false;
+				});
+			return new(host, connection, owners);
 		}
 
 		public async Task<string> SignInAsync()
 		{
-			using var response = await this._client.PostAsync(new Uri(SignInPath, UriKind.Relative), content: null, CancellationToken.None);
+			using var response = await this._host.Client.PostAsync(new Uri(SignInPath, UriKind.Relative), content: null, CancellationToken.None);
 			response.EnsureSuccessStatusCode();
 			var setCookie = response.Headers.GetValues("Set-Cookie").Single();
 			this._owners.Reset();
@@ -139,15 +130,12 @@ public sealed class IdentityFreeEndpointsTests
 		{
 			using var request = new HttpRequestMessage(HttpMethod.Get, path);
 			request.Headers.Add("Cookie", sessionCookie);
-			return await this._client.SendAsync(request, CancellationToken.None);
+			return await this._host.Client.SendAsync(request, CancellationToken.None);
 		}
 
 		public async ValueTask DisposeAsync()
 		{
-			this._client.Dispose();
-			this._handler.Dispose();
-			await this._app.StopAsync(CancellationToken.None);
-			await this._app.DisposeAsync();
+			await this._host.DisposeAsync();
 			await this._connection.DisposeAsync();
 		}
 	}
