@@ -261,7 +261,7 @@
         </ItemGroup>
     </Target>
 
-    <Target Name="BuildSpa" Condition="'$(SkipSpaBuild)' != 'true'">
+    <Target Name="BuildSpa" BeforeTargets="BeforeBuild" Condition="'$(SkipSpaBuild)' != 'true' and '$(_IsPublishing)' == 'true'">
         <Message Importance="high" Text="Building Vue SPA in $(SpaRoot)" />
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" />
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
