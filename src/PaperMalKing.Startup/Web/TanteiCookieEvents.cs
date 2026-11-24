@@ -27,7 +27,7 @@ public sealed class TanteiCookieEvents(IDbContextFactory<DatabaseContext> _dbCon
 										  "Authentication is required to access this resource.");
 		}
 
-		return base.RedirectToLogin(context);
+		return NotFoundAsync(context.HttpContext);
 	}
 
 	public override Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context)
@@ -38,7 +38,13 @@ public sealed class TanteiCookieEvents(IDbContextFactory<DatabaseContext> _dbCon
 										  "The authenticated user is not allowed to access this resource.");
 		}
 
-		return base.RedirectToAccessDenied(context);
+		return NotFoundAsync(context.HttpContext);
+	}
+
+	private static Task NotFoundAsync(HttpContext httpContext)
+	{
+		httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+		return Task.CompletedTask;
 	}
 
 	private Task WriteProblemAsync(HttpContext httpContext, int statusCode, string title, string detail)
