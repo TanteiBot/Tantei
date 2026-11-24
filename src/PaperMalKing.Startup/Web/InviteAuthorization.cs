@@ -28,15 +28,15 @@ public sealed class InviteAuthorization(IOptions<WebOptions> _webOptions, IBotGu
 					return InviteEligibility.NotAllowed;
 				}
 
-				var guilds = await _userGuildsProvider.GetGuildsAsync(discordUserId, cancellationToken);
-				if (guilds is null)
+				var lookup = await _userGuildsProvider.GetGuildsAsync(discordUserId, cancellationToken);
+				return lookup.Status switch
 				{
-					return InviteEligibility.Unknown;
-				}
-
-				return guilds.Any(guild => _botGuildPresence.GetGuild(guild.Id) is not null)
-					? InviteEligibility.Allowed
-					: InviteEligibility.NotAllowed;
+					UserGuildsLookupStatus.ReauthRequired => InviteEligibility.ReauthRequired,
+					UserGuildsLookupStatus.DiscordUnavailable => InviteEligibility.DiscordUnavailable,
+					_ => lookup.Guilds.Any(guild => _botGuildPresence.GetGuild(guild.Id) is not null)
+						? InviteEligibility.Allowed
+						: InviteEligibility.NotAllowed,
+				};
 			default:
 				return InviteEligibility.NotAllowed;
 		}

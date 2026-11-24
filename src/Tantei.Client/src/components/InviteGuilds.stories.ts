@@ -36,6 +36,14 @@ export const Invitable: Story = {
   args: { mode: inviteMode.Public, eligibility: inviteEligibility.Allowed, guilds },
 };
 
-export const Unavailable: Story = {
-  args: { mode: inviteMode.SemiPrivate, eligibility: inviteEligibility.Unknown, guilds: [] },
+export const ReauthRequired: Story = {
+  args: { mode: inviteMode.SemiPrivate, eligibility: inviteEligibility.ReauthRequired, guilds: [] },
+};
+
+export const DiscordUnavailable: Story = {
+  args: {
+    mode: inviteMode.SemiPrivate,
+    eligibility: inviteEligibility.DiscordUnavailable,
+    guilds: [],
+  },
 };
