@@ -68,6 +68,16 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Check SPA fallback in the static web assets manifest
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src/PaperMalKing/wwwroot/assets | Out-Null
+          Set-Content -Path src/PaperMalKing/wwwroot/index.html -Value '<!doctype html><div id="app"></div>'
+          Set-Content -Path src/PaperMalKing/wwwroot/assets/index-AbC123xY.js -Value "console.log('fixture')"
+          dotnet publish ./src/PaperMalKing/PaperMalKing.csproj --configuration Release --no-restore --output ./spa-manifest-check /p:SkipSpaBuild=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./.github/scripts/Test-SpaStaticAssetsManifest.ps1 -PublishDirectory ./spa-manifest-check
+
   tenrai:
     name: Check generated Tenrai client
     runs-on: ubuntu-latest
