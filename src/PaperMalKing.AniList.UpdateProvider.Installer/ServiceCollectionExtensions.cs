@@ -5,6 +5,7 @@ using GraphQL.Client.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaperMalKing.AniList.UpdateProvider.Search;
 using PaperMalKing.AniList.Wrapper;
 using PaperMalKing.AniList.Wrapper.Abstractions;
@@ -27,7 +28,8 @@ public static class ServiceCollectionExtensions
 			return;
 		}
 
-		serviceCollection.AddOptions<AniListOptions>().BindConfiguration(AniListOptions.AniList).ValidateDataAnnotations().ValidateOnStart();
+		serviceCollection.AddOptions<AniListOptions>().BindConfiguration(AniListOptions.AniList).ValidateOnStart();
+		serviceCollection.AddSingleton<IValidateOptions<AniListOptions>, AniListOptionsValidator>();
 		const int rpm = 29;
 
 		serviceCollection.AddHttpClient(ProviderConstants.Name).ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler
