@@ -102,14 +102,16 @@ public sealed class TanteiCookieEventsTests
 	}
 
 	[Test]
-	public async Task RedirectToLoginRedirectsForNonApiRequests()
+	public async Task RedirectToLoginReturnsBareNotFoundForNonApiRequests()
 	{
 		var context = CreateRedirectContext("/guilds", "https://example.com/signin-discord");
+		var problemDetailsService = new FakeProblemDetailsService();
 
-		await CreateEvents(null!, null!).RedirectToLogin(context);
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToLogin(context);
 
-		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status302Found);
-		await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/signin-discord");
+		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status404NotFound);
+		await Assert.That(context.Response.Headers.Location.Count).IsEqualTo(0);
+		await Assert.That(problemDetailsService.Written).IsNull();
 	}
 
 	[Test]
@@ -128,14 +130,16 @@ public sealed class TanteiCookieEventsTests
 	}
 
 	[Test]
-	public async Task RedirectToAccessDeniedRedirectsForNonApiRequests()
+	public async Task RedirectToAccessDeniedReturnsBareNotFoundForNonApiRequests()
 	{
 		var context = CreateRedirectContext("/guilds", "https://example.com/access-denied");
+		var problemDetailsService = new FakeProblemDetailsService();
 
-		await CreateEvents(null!, null!).RedirectToAccessDenied(context);
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToAccessDenied(context);
 
-		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status302Found);
-		await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/access-denied");
+		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status404NotFound);
+		await Assert.That(context.Response.Headers.Location.Count).IsEqualTo(0);
+		await Assert.That(problemDetailsService.Written).IsNull();
 	}
 
 	[Test]
