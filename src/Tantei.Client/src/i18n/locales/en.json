@@ -79,7 +79,8 @@
   "invite": {
     "title": "Add Tantei to a server",
     "button": "Add to server",
-    "unavailable": "Tantei could not check your servers with Discord just now. Try again in a moment, or sign in again if this keeps happening.",
+    "reauthRequired": "Tantei's access to your Discord servers has expired. Sign in again to see the servers you can add it to.",
+    "discordUnavailable": "Tantei could not reach Discord to check your servers. Try again in a moment.",
     "empty": "Tantei is already in every server you manage.",
     "notice": {
       "private": "Only the bot's owner can add Tantei to a server, so signing in will not let you add it to yours.",

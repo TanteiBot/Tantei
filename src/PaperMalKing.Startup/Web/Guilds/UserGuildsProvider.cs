@@ -12,29 +12,29 @@ public sealed class UserGuildsProvider(UserGuildsCache _userGuildsCache,
 									   DiscordUserGuildsClient _guildsClient,
 									   ILogger<UserGuildsProvider> _logger) : IUserGuildsProvider
 {
-	public async Task<IReadOnlyList<DiscordPartialGuild>?> GetGuildsAsync(ulong discordUserId, CancellationToken cancellationToken)
+	public async Task<UserGuildsLookupResult> GetGuildsAsync(ulong discordUserId, CancellationToken cancellationToken)
 	{
 		if (_userGuildsCache.TryGet(discordUserId, out var cached))
 		{
-			return cached;
+			return UserGuildsLookupResult.Found(cached);
 		}
 
 		var accessToken = await _tokenRefreshService.GetValidAccessTokenAsync(discordUserId, cancellationToken);
 		if (accessToken is null)
 		{
-			return null;
+			return UserGuildsLookupResult.ReauthRequired;
 		}
 
 		try
 		{
 			var guilds = await _guildsClient.GetGuildsAsync(accessToken, cancellationToken);
 			_userGuildsCache.Set(discordUserId, guilds);
-			return guilds;
+			return UserGuildsLookupResult.Found(guilds);
 		}
 		catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !cancellationToken.IsCancellationRequested)
 		{
 			_logger.FailedToRefetchDiscordGuilds(ex, discordUserId);
-			return null;
+			return UserGuildsLookupResult.DiscordUnavailable;
 		}
 	}
 }

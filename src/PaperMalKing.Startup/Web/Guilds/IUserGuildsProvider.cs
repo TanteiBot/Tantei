@@ -5,5 +5,5 @@ namespace PaperMalKing.Startup.Web.Guilds;
 
 public interface IUserGuildsProvider
 {
-	Task<IReadOnlyList<DiscordPartialGuild>?> GetGuildsAsync(ulong discordUserId, CancellationToken cancellationToken);
+	Task<UserGuildsLookupResult> GetGuildsAsync(ulong discordUserId, CancellationToken cancellationToken);
 }

@@ -6,7 +6,8 @@
 export const inviteEligibility = {
   Allowed: 0,
   NotAllowed: 1,
-  Unknown: 2,
+  ReauthRequired: 2,
+  DiscordUnavailable: 3,
 } as const;
 
 export type InviteEligibilityKey = (typeof inviteEligibility)[keyof typeof inviteEligibility];
