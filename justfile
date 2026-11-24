@@ -100,6 +100,20 @@ check-generated-api:
         exit 1
     }
 
+# Fail if the published static web assets manifest lost the SPA fallback or precompressed assets
+check-spa-manifest: build-client
+    #!pwsh -NoLogo
+    $ErrorActionPreference = 'Stop'
+    $publishDir = Join-Path ([IO.Path]::GetTempPath()) "tantei-spa-manifest-$([guid]::NewGuid())"
+    try {
+        dotnet publish ./src/PaperMalKing/PaperMalKing.csproj -c Release -o $publishDir --no-self-contained /p:SkipSpaBuild=true --tl:off --verbosity q
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        ./.github/scripts/Test-SpaStaticAssetsManifest.ps1 -PublishDirectory $publishDir
+        exit $LASTEXITCODE
+    } finally {
+        Remove-Item -Recurse -Force -LiteralPath $publishDir -ErrorAction SilentlyContinue
+    }
+
 # Refuse to build while the bot holds its own Debug output open
 _check-not-running:
     #!pwsh -NoLogo
@@ -113,7 +127,7 @@ _check-not-running:
     }
 
 # Everything CI runs: builds, tests, generated-code drift, client checks
-verify: _check-not-running _ci_release _ci_release_container _ci_debug _ci_debug_container check-generated-api check-generated-tenrai check-client build-client test
+verify: _check-not-running _ci_release _ci_release_container _ci_debug _ci_debug_container check-generated-api check-generated-tenrai check-client build-client check-spa-manifest test
     echo Success
 
 ci: _ci_release _ci_release_container _ci_debug _ci_debug_container check-client

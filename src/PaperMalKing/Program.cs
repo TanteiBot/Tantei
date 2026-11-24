@@ -57,7 +57,6 @@ if (!app.Environment.IsDevelopment())
 	app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
 app.UseResponseCompression();
 app.UseRouting();
 app.UseAuthentication();
@@ -69,7 +68,7 @@ if (app.Environment.IsDevelopment())
 	app.MapScalarApiReference(x => x.DisableAgent()).AllowAnonymous();
 }
 
+app.MapStaticAssets().AllowAnonymous().WithImmutableViteAssets();
 app.MapApiEndpoints();
-app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();

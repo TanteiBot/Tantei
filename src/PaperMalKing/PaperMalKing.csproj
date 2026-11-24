@@ -5,6 +5,7 @@
         <IsPackable>false</IsPackable>
         <SpaRoot>..\Tantei.Client\</SpaRoot>
         <ServerGarbageCollection>false</ServerGarbageCollection>
+        <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
         <OpenApiDocumentsDirectory>$(SpaRoot)</OpenApiDocumentsDirectory>
         <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
         <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
