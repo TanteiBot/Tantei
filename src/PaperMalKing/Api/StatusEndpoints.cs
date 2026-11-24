@@ -21,8 +21,6 @@ internal static class StatusEndpoints
 		   .WithName("Ping")
 		   .WithTags("Status");
 
-		((IEndpointConventionBuilder)api).Finally(AuthorizationProblemResponses.Add);
-
 		return api;
 	}
 }
