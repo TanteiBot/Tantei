@@ -23,6 +23,12 @@ public sealed class TanteiCookieEvents(IDbContextFactory<DatabaseContext> _dbCon
 	{
 		if (context.Request.Path.StartsWithSegments(ApiPathPrefix, StringComparison.OrdinalIgnoreCase))
 		{
+			if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<SignedOutRedirectMetadata>() is { } signedOutRedirect)
+			{
+				context.Response.Redirect(signedOutRedirect.Location);
+				return Task.CompletedTask;
+			}
+
 			return this.WriteProblemAsync(context.HttpContext, StatusCodes.Status401Unauthorized, "Unauthorized",
 										  "Authentication is required to access this resource.");
 		}

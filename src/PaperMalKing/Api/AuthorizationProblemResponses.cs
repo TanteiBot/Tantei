@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
+using PaperMalKing.Startup.Web;
 
 namespace PaperMalKing.Api;
 
@@ -17,7 +18,7 @@ internal static class AuthorizationProblemResponses
 		Justification = "Endpoint conventions are synchronous and run once per endpoint when the endpoint data source is built")]
 	public static void Add(EndpointBuilder builder)
 	{
-		if (builder.Metadata.OfType<IAllowAnonymous>().Any())
+		if (builder.Metadata.OfType<IAllowAnonymous>().Any() || builder.Metadata.OfType<SignedOutRedirectMetadata>().Any())
 		{
 			return;
 		}
