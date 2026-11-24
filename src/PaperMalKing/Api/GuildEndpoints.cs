@@ -27,8 +27,7 @@ internal static class GuildEndpoints
 			var guilds = guildQueryService.GetManageableGuilds(discordUserId);
 			return TypedResults.Ok<IReadOnlyList<ManageableGuildResponse>>(
 				[.. guilds.Select(g => new ManageableGuildResponse(g.GuildId.ToString(CultureInfo.InvariantCulture), g.Name, g.IconUrl))]);
-		}).RequireAuthorization()
-		  .WithName("GetManageableGuilds");
+		}).WithName("GetManageableGuilds");
 
 		group.MapGet("/invitable",
 			async Task<Ok<InvitableGuildsResponse>> (HttpContext context,

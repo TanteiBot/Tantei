@@ -6,16 +6,13 @@
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
 import type { PingResponse } from "../../types/PingResponse";
-import type { ProblemDetails } from "../../types/ProblemDetails";
 
 type PingResponses = {
   "200": PingResponse;
-  "401": ProblemDetails;
-  "403": ProblemDetails;
 };
 
 /**
- * `GET /api/ping`
+ * `GET /api/status/ping`
  */
 export function ping<ThrowOnError extends boolean = true>(
   options: Options<
@@ -33,7 +30,7 @@ export function ping<ThrowOnError extends boolean = true>(
   return withUnwrap<RequestResult<PingResponses, ThrowOnError>>(
     apiClient<PingResponses, ThrowOnError>({
       method: "GET",
-      url: "/api/ping",
+      url: "/api/status/ping",
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),

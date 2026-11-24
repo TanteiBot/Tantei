@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Net;
@@ -24,6 +24,7 @@ public sealed class IdentityFreeEndpointsTests
 	[Test]
 	[Arguments("/api/credits")]
 	[Arguments("/api/config")]
+	[Arguments("/api/status/ping")]
 	public async Task SignedInRequestToIdentityFreeEndpointSkipsPrincipalValidation(string path)
 	{
 		await using var host = await ApiHost.StartAsync();
@@ -33,6 +34,26 @@ public sealed class IdentityFreeEndpointsTests
 
 		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
 		await Assert.That(host.OwnerLookups).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task AnonymousPingIsOk()
+	{
+		await using var host = await ApiHost.StartAsync();
+
+		using var response = await host.GetAsync("/api/status/ping", sessionCookie: null);
+
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+	}
+
+	[Test]
+	public async Task AnonymousUpdateTimesIsUnauthorized()
+	{
+		await using var host = await ApiHost.StartAsync();
+
+		using var response = await host.GetAsync("/api/status/update-times", sessionCookie: null);
+
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
 	}
 
 	[Test]
@@ -126,10 +147,14 @@ public sealed class IdentityFreeEndpointsTests
 			return setCookie[..setCookie.IndexOf(';', StringComparison.Ordinal)];
 		}
 
-		public async Task<HttpResponseMessage> GetAsync(string path, string sessionCookie)
+		public async Task<HttpResponseMessage> GetAsync(string path, string? sessionCookie)
 		{
 			using var request = new HttpRequestMessage(HttpMethod.Get, path);
-			request.Headers.Add("Cookie", sessionCookie);
+			if (sessionCookie is not null)
+			{
+				request.Headers.Add("Cookie", sessionCookie);
+			}
+
 			return await this._host.Client.SendAsync(request, CancellationToken.None);
 		}
 
