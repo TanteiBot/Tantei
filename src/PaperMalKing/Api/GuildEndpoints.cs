@@ -114,6 +114,7 @@ internal static class GuildEndpoints
 			cache.Set(discordUserId, guilds);
 			return TypedResults.NoContent();
 		}).RequireAuthorization(TanteiPolicies.SignedIn)
+		  .ProducesProblem(StatusCodes.Status401Unauthorized)
 		  .ProducesProblem(StatusCodes.Status502BadGateway)
 		  .WithName("RefreshGuilds");
 
