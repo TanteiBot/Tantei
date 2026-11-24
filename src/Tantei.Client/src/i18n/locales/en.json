@@ -35,7 +35,8 @@
     "error": {
       "cancelled": "Sign-in was cancelled before Discord could confirm it.",
       "expired": "The sign-in attempt took too long and expired. Please try again.",
-      "failed": "Sign-in failed. Please try again."
+      "failed": "Sign-in failed. Please try again.",
+      "signedOut": "You are signed out. Sign in with Discord to add Tantei to a server."
     }
   },
   "about": {
@@ -82,6 +83,12 @@
     "reauthRequired": "Tantei's access to your Discord servers has expired. Sign in again to see the servers you can add it to.",
     "discordUnavailable": "Tantei could not reach Discord to check your servers. Try again in a moment.",
     "empty": "Tantei is already in every server you manage.",
+    "error": {
+      "forbidden": "You can no longer add Tantei to servers.",
+      "notInvitable": "Tantei can't be added to that server any more. It may already be there, or you no longer have the Manage Server permission.",
+      "reauthRequired": "Tantei's access to your Discord servers has expired. Sign in again to add it to a server.",
+      "discordUnavailable": "Tantei could not reach Discord to check that server. Try again in a moment."
+    },
     "notice": {
       "private": "Only the bot's owner can add Tantei to a server, so signing in will not let you add it to yours.",
       "semiPrivate": "You can add Tantei to a server you manage only if you are already in a server it is in."

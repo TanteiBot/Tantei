@@ -58,24 +58,36 @@ internal static class GuildEndpoints
 			  .WithName("GetInvitableGuilds");
 
 		group.MapGet("/{guildId}/invite",
-			async Task<Results<RedirectHttpResult, ForbidHttpResult, NotFound>> (HttpContext context,
-																				ulong guildId,
-																				GuildQueryService guildQueryService,
-																				InviteAuthorization inviteAuthorization,
-																				IUserGuildsProvider userGuildsProvider,
-																				IOptions<DiscordOptions> discordOptions) =>
+			async Task<RedirectHttpResult> (HttpContext context,
+											ulong guildId,
+											GuildQueryService guildQueryService,
+											InviteAuthorization inviteAuthorization,
+											IUserGuildsProvider userGuildsProvider,
+											IOptions<DiscordOptions> discordOptions) =>
 			{
-				if (await inviteAuthorization.GetEligibilityAsync(context.User, context.RequestAborted) != InviteEligibility.Allowed)
+				var eligibility = await inviteAuthorization.GetEligibilityAsync(context.User, context.RequestAborted);
+				if (eligibility != InviteEligibility.Allowed)
 				{
-					return TypedResults.Forbid();
+					return TypedResults.Redirect(eligibility switch
+					{
+						InviteEligibility.ReauthRequired => InviteRedirects.ReauthRequired,
+						InviteEligibility.DiscordUnavailable => InviteRedirects.DiscordUnavailable,
+						_ => InviteRedirects.Forbidden,
+					});
 				}
 
 				var discordUserId = ParseUserId(context);
 				var lookup = await userGuildsProvider.GetGuildsAsync(discordUserId, context.RequestAborted);
-				if (lookup.Status != UserGuildsLookupStatus.Found ||
-					guildQueryService.GetInvitableGuilds(lookup.Guilds).All(g => g.GuildId != guildId))
+				var failure = lookup.Status switch
 				{
-					return TypedResults.NotFound();
+					UserGuildsLookupStatus.ReauthRequired => InviteRedirects.ReauthRequired,
+					UserGuildsLookupStatus.DiscordUnavailable => InviteRedirects.DiscordUnavailable,
+					_ when guildQueryService.GetInvitableGuilds(lookup.Guilds).All(g => g.GuildId != guildId) => InviteRedirects.NotInvitable,
+					_ => null,
+				};
+				if (failure is not null)
+				{
+					return TypedResults.Redirect(failure);
 				}
 
 				var clientId = Uri.EscapeDataString(discordOptions.Value.ClientId);
@@ -83,9 +95,8 @@ internal static class GuildEndpoints
 											 $"&scope={DiscordApiConstants.InviteScopes}&permissions={DiscordApiConstants.InvitePermissions}" +
 											 $"&guild_id={guildId.ToString(CultureInfo.InvariantCulture)}&disable_guild_select=true");
 			}).RequireAuthorization(TanteiPolicies.SignedIn)
+			  .RedirectSignedOutTo(InviteRedirects.SignedOut)
 			  .Produces(StatusCodes.Status302Found)
-			  .Produces(StatusCodes.Status403Forbidden)
-			  .Produces(StatusCodes.Status404NotFound)
 			  .WithName("InviteToGuild");
 
 		group.MapPost("/refresh", async Task<Results<NoContent, ProblemHttpResult>> (HttpContext context,
