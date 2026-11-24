@@ -19,7 +19,7 @@ import type { UpdateProviderStatusResponse } from "../../types/UpdateProviderSta
 
 type GetUpdateTimesStatus200 = UpdateProviderStatusResponse[];
 
-export const getUpdateTimesQueryKey = () => [{ url: "/api/getUpdateTimes" }] as const;
+export const getUpdateTimesQueryKey = () => [{ url: "/api/status/update-times" }] as const;
 
 export type GetUpdateTimesQueryKey = ReturnType<typeof getUpdateTimesQueryKey>;
 
@@ -46,7 +46,7 @@ export function getUpdateTimesQueryOptions(
 }
 
 /**
- * `GET /api/getUpdateTimes`
+ * `GET /api/status/update-times`
  */
 export function useGetUpdateTimes<
   TData = GetUpdateTimesStatus200,
