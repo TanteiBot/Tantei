@@ -33,7 +33,8 @@ public static class ServiceCollectionExtensions
 			return;
 		}
 
-		serviceCollection.AddOptions<ShikiOptions>().BindConfiguration(Constants.Name).ValidateDataAnnotations().ValidateOnStart();
+		serviceCollection.AddOptions<ShikiOptions>().BindConfiguration(Constants.Name).ValidateOnStart();
+		serviceCollection.AddSingleton<IValidateOptions<ShikiOptions>, ShikiOptionsValidator>();
 
 		// https://shikimori.io/api/doc/1.0
 		var rpmRl = RateLimiterFactory.Create<ShikiClient>(new(80, TimeSpan.FromMinutes(1, 25))); // 90rpm with .05 as inaccuracy

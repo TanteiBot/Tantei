@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
@@ -28,7 +29,8 @@ public static class WebAuthenticationExtensions
 	{
 		var webOptions = configuration.GetSection(WebOptions.Web).Get<WebOptions>() ?? new WebOptions();
 
-		services.AddOptions<WebOptions>().BindConfiguration(WebOptions.Web).ValidateDataAnnotations().ValidateOnStart();
+		services.AddOptions<WebOptions>().BindConfiguration(WebOptions.Web).ValidateOnStart();
+		services.AddSingleton<IValidateOptions<WebOptions>, WebOptionsValidator>();
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddProblemDetails();
 		services.AddMemoryCache();

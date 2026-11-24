@@ -2,10 +2,11 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
 
 namespace PaperMalKing.Startup.Options;
 
-public sealed class DiscordOptions : IValidatableObject
+public sealed class DiscordOptions
 {
 	public const string Discord = "Discord";
 
@@ -23,6 +24,7 @@ public sealed class DiscordOptions : IValidatableObject
 
 	[Required]
 	[Length(1, int.MaxValue)]
+	[ValidateEnumeratedItems]
 	public IReadOnlyList<DiscordActivityOptions> Activities { get; init; } = [];
 
 	public sealed class DiscordActivityOptions
@@ -42,30 +44,5 @@ public sealed class DiscordOptions : IValidatableObject
 		[Required]
 		[StringLength(int.MaxValue, MinimumLength = 1)]
 		public string Status { get; init; } = null!;
-	}
-
-	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-	{
-		var res = new List<ValidationResult>(8);
-
-		Validator.TryValidateProperty(this.Token, new(this) { MemberName = nameof(this.Token), }, res);
-		Validator.TryValidateProperty(this.ClientId, new(this) { MemberName = nameof(this.ClientId), }, res);
-		Validator.TryValidateProperty(this.ClientSecret, new(this) { MemberName = nameof(this.ClientSecret), }, res);
-		Validator.TryValidateProperty(this.Activities, new(this) { MemberName = nameof(this.Activities), }, res);
-
-		if (this.Activities is not { Count: > 1 })
-		{
-			return res;
-		}
-
-		foreach (var activity in this.Activities)
-		{
-			Validator.TryValidateProperty(activity.ActivityType, new(activity) { MemberName = nameof(activity.ActivityType), }, res);
-			Validator.TryValidateProperty(activity.PresenceText, new(activity) { MemberName = nameof(activity.PresenceText), }, res);
-			Validator.TryValidateProperty(activity.TimeToBeDisplayedInMilliseconds, new(activity) { MemberName = nameof(activity.TimeToBeDisplayedInMilliseconds), }, res);
-			Validator.TryValidateProperty(activity.Status, new(activity) { MemberName = nameof(activity.Status), }, res);
-		}
-
-		return res;
 	}
 }

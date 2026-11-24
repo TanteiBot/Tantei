@@ -88,7 +88,8 @@ public static class HostBuilderExtensions
 			services.AddSingleton<IExecuteOnStartupService, MigrateOnStartupService>();
 			services.AddSingleton<IExecuteOnStartupService, WarnOnSeqOnStartupService>();
 
-			services.AddOptions<DiscordOptions>().BindConfiguration(DiscordOptions.Discord).ValidateDataAnnotations().ValidateOnStart();
+			services.AddOptions<DiscordOptions>().BindConfiguration(DiscordOptions.Discord).ValidateOnStart();
+			services.AddSingleton<IValidateOptions<DiscordOptions>, DiscordOptionsValidator>();
 			services.AddOptions<SeqOptions>().BindConfiguration(SeqOptions.Seq);
 			services.AddOptions<OtlpOptions>().BindConfiguration(OtlpOptions.Otlp);
 			services.AddResilienceEnricher();
