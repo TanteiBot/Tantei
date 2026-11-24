@@ -33,7 +33,7 @@ internal static class GuildEndpoints
 			async Task<Ok<InvitableGuildsResponse>> (HttpContext context,
 													GuildQueryService guildQueryService,
 													InviteAuthorization inviteAuthorization,
-													UserGuildsProvider userGuildsProvider) =>
+													IUserGuildsProvider userGuildsProvider) =>
 			{
 				var eligibility = await inviteAuthorization.GetEligibilityAsync(context.User, context.RequestAborted);
 				if (eligibility != InviteEligibility.Allowed)
@@ -42,13 +42,16 @@ internal static class GuildEndpoints
 				}
 
 				var discordUserId = ParseUserId(context);
-				var userGuilds = await userGuildsProvider.GetGuildsAsync(discordUserId, context.RequestAborted);
-				if (userGuilds is null)
+				var lookup = await userGuildsProvider.GetGuildsAsync(discordUserId, context.RequestAborted);
+				if (lookup.Status != UserGuildsLookupStatus.Found)
 				{
-					return TypedResults.Ok(new InvitableGuildsResponse(InviteEligibility.Unknown, []));
+					var failure = lookup.Status == UserGuildsLookupStatus.ReauthRequired
+						? InviteEligibility.ReauthRequired
+						: InviteEligibility.DiscordUnavailable;
+					return TypedResults.Ok(new InvitableGuildsResponse(failure, []));
 				}
 
-				var guilds = guildQueryService.GetInvitableGuilds(userGuilds);
+				var guilds = guildQueryService.GetInvitableGuilds(lookup.Guilds);
 				return TypedResults.Ok(new InvitableGuildsResponse(InviteEligibility.Allowed,
 					[.. guilds.Select(g => new InvitableGuildResponse(g.GuildId.ToString(CultureInfo.InvariantCulture), g.Name, g.IconUrl))]));
 			}).RequireAuthorization(TanteiPolicies.SignedIn)
@@ -59,7 +62,7 @@ internal static class GuildEndpoints
 																				ulong guildId,
 																				GuildQueryService guildQueryService,
 																				InviteAuthorization inviteAuthorization,
-																				UserGuildsProvider userGuildsProvider,
+																				IUserGuildsProvider userGuildsProvider,
 																				IOptions<DiscordOptions> discordOptions) =>
 			{
 				if (await inviteAuthorization.GetEligibilityAsync(context.User, context.RequestAborted) != InviteEligibility.Allowed)
@@ -68,8 +71,9 @@ internal static class GuildEndpoints
 				}
 
 				var discordUserId = ParseUserId(context);
-				var userGuilds = await userGuildsProvider.GetGuildsAsync(discordUserId, context.RequestAborted);
-				if (userGuilds is null || guildQueryService.GetInvitableGuilds(userGuilds).All(g => g.GuildId != guildId))
+				var lookup = await userGuildsProvider.GetGuildsAsync(discordUserId, context.RequestAborted);
+				if (lookup.Status != UserGuildsLookupStatus.Found ||
+					guildQueryService.GetInvitableGuilds(lookup.Guilds).All(g => g.GuildId != guildId))
 				{
 					return TypedResults.NotFound();
 				}

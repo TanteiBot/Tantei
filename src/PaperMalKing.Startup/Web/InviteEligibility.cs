@@ -9,5 +9,7 @@ public enum InviteEligibility
 
 	NotAllowed = 1,
 
-	Unknown = 2,
+	ReauthRequired = 2,
+
+	DiscordUnavailable = 3,
 }
