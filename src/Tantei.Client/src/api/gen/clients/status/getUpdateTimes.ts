@@ -15,7 +15,7 @@ type GetUpdateTimesResponses = {
 };
 
 /**
- * `GET /api/getUpdateTimes`
+ * `GET /api/status/update-times`
  */
 export function getUpdateTimes<ThrowOnError extends boolean = true>(
   options: Options<
@@ -33,7 +33,7 @@ export function getUpdateTimes<ThrowOnError extends boolean = true>(
   return withUnwrap<RequestResult<GetUpdateTimesResponses, ThrowOnError>>(
     apiClient<GetUpdateTimesResponses, ThrowOnError>({
       method: "GET",
-      url: "/api/getUpdateTimes",
+      url: "/api/status/update-times",
       ...config,
       throwOnError: resolveThrowOnError(config.throwOnError, true),
     }),
