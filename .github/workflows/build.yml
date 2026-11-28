@@ -22,7 +22,7 @@ env:
   DOTNET_NOLOGO: true
   artifact-name: "build-${{ github.sha }}"
   clientapp-dir: "./src/Tantei.Client"
-  node-version: '24.x'
+  node-version: '26.x'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -1,4 +1,4 @@
-FROM node:24-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /src/Tantei.Client
 COPY src/Tantei.Client/package.json src/Tantei.Client/package-lock.json ./
 RUN npm ci
