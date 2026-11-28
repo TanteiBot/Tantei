@@ -6,5 +6,5 @@
 import type { CurrentUserResponse } from "./CurrentUserResponse";
 
 export type AuthStateResponse = {
-  user: (null | null) | CurrentUserResponse;
+  user: null | CurrentUserResponse;
 };
