@@ -6,7 +6,7 @@ on:
     
 env:
   DOTNET_NOLOGO: true
-  node-version: '24.x'
+  node-version: '26.x'
 
 jobs:
   release:
