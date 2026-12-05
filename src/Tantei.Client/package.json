@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@iconify-json/circle-flags": "^1.2.14",
-    "@intlify/unplugin-vue-i18n": "^11.2.8",
+    "@intlify/unplugin-vue-i18n": "^11.2.9",
     "@kubb/plugin-fetch": "^6.6.0",
     "@kubb/plugin-ts": "^5.7.3",
     "@kubb/plugin-vue-query": "^5.13.3",
