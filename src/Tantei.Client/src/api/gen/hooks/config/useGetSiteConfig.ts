@@ -14,7 +14,7 @@ import { toValue } from "vue";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getSiteConfig } from "../../clients/config/getSiteConfig";
-import type { GetSiteConfigStatus200 } from "../../types/config/GetSiteConfig";
+import type { SiteConfigResponse } from "../../types/SiteConfigResponse";
 
 export const getSiteConfigQueryKey = () => [{ url: "/api/config" }] as const;
 
@@ -26,7 +26,7 @@ export function getSiteConfigQueryOptions(
   > = {},
 ) {
   const queryKey = getSiteConfigQueryKey();
-  return queryOptions<GetSiteConfigStatus200, ResponseErrorConfig<Error>, GetSiteConfigStatus200>({
+  return queryOptions<SiteConfigResponse, ResponseErrorConfig<Error>, SiteConfigResponse>({
     queryKey,
     queryFn: async ({ signal }) => {
       return getSiteConfig({
@@ -42,19 +42,13 @@ export function getSiteConfigQueryOptions(
  * `GET /api/config`
  */
 export function useGetSiteConfig<
-  TData = GetSiteConfigStatus200,
-  TQueryData = GetSiteConfigStatus200,
+  TData = SiteConfigResponse,
+  TQueryData = SiteConfigResponse,
   TQueryKey extends QueryKey = GetSiteConfigQueryKey,
 >(
   options: {
     query?: Partial<
-      UseQueryOptions<
-        GetSiteConfigStatus200,
-        ResponseErrorConfig<Error>,
-        TData,
-        TQueryData,
-        TQueryKey
-      >
+      UseQueryOptions<SiteConfigResponse, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>
     > & { client?: QueryClient };
     client?: Partial<
       Omit<
@@ -77,10 +71,10 @@ export function useGetSiteConfig<
       ...resolvedOptions,
       queryKey,
     } as unknown as UseQueryOptions<
-      GetSiteConfigStatus200,
+      SiteConfigResponse,
       ResponseErrorConfig<Error>,
       TData,
-      GetSiteConfigStatus200,
+      SiteConfigResponse,
       TQueryKey
     >,
     toValue(queryClient),

@@ -8,7 +8,6 @@ export type PingResponse = {
   /**
    * @description
    * Format: `date-time`
-   * @type string
    */
   timeUtc: string;
 };

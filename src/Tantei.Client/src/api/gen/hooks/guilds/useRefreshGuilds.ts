@@ -8,11 +8,7 @@ import { useMutation } from "@tanstack/vue-query";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { refreshGuilds } from "../../clients/guilds/refreshGuilds";
-import type {
-  RefreshGuildsStatus204,
-  RefreshGuildsStatus401,
-  RefreshGuildsStatus502,
-} from "../../types/guilds/RefreshGuilds";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 export const refreshGuildsMutationKey = () => [{ url: "/api/guilds/refresh" }] as const;
 
@@ -22,8 +18,8 @@ export const refreshGuildsMutationKey = () => [{ url: "/api/guilds/refresh" }] a
 export function useRefreshGuilds<TContext>(
   options: {
     mutation?: MutationObserverOptions<
-      RefreshGuildsStatus204,
-      ResponseErrorConfig<RefreshGuildsStatus401 | RefreshGuildsStatus502>,
+      unknown,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
       undefined,
       TContext
     > & { client?: QueryClient };
@@ -40,8 +36,8 @@ export function useRefreshGuilds<TContext>(
   const mutationKey = mutationOptions?.mutationKey ?? refreshGuildsMutationKey();
 
   return useMutation<
-    RefreshGuildsStatus204,
-    ResponseErrorConfig<RefreshGuildsStatus401 | RefreshGuildsStatus502>,
+    unknown,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
     undefined,
     TContext
   >(

@@ -14,10 +14,8 @@ import { toValue } from "vue";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getInvitableGuilds } from "../../clients/guilds/getInvitableGuilds";
-import type {
-  GetInvitableGuildsStatus200,
-  GetInvitableGuildsStatus401,
-} from "../../types/guilds/GetInvitableGuilds";
+import type { InvitableGuildsResponse } from "../../types/InvitableGuildsResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 export const getInvitableGuildsQueryKey = () => [{ url: "/api/guilds/invitable" }] as const;
 
@@ -30,9 +28,9 @@ export function getInvitableGuildsQueryOptions(
 ) {
   const queryKey = getInvitableGuildsQueryKey();
   return queryOptions<
-    GetInvitableGuildsStatus200,
-    ResponseErrorConfig<GetInvitableGuildsStatus401>,
-    GetInvitableGuildsStatus200
+    InvitableGuildsResponse,
+    ResponseErrorConfig<ProblemDetails>,
+    InvitableGuildsResponse
   >({
     queryKey,
     queryFn: async ({ signal }) => {
@@ -49,15 +47,15 @@ export function getInvitableGuildsQueryOptions(
  * `GET /api/guilds/invitable`
  */
 export function useGetInvitableGuilds<
-  TData = GetInvitableGuildsStatus200,
-  TQueryData = GetInvitableGuildsStatus200,
+  TData = InvitableGuildsResponse,
+  TQueryData = InvitableGuildsResponse,
   TQueryKey extends QueryKey = GetInvitableGuildsQueryKey,
 >(
   options: {
     query?: Partial<
       UseQueryOptions<
-        GetInvitableGuildsStatus200,
-        ResponseErrorConfig<GetInvitableGuildsStatus401>,
+        InvitableGuildsResponse,
+        ResponseErrorConfig<ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -84,16 +82,14 @@ export function useGetInvitableGuilds<
       ...resolvedOptions,
       queryKey,
     } as unknown as UseQueryOptions<
-      GetInvitableGuildsStatus200,
-      ResponseErrorConfig<GetInvitableGuildsStatus401>,
+      InvitableGuildsResponse,
+      ResponseErrorConfig<ProblemDetails>,
       TData,
-      GetInvitableGuildsStatus200,
+      InvitableGuildsResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<GetInvitableGuildsStatus401>> & {
-    queryKey: TQueryKey;
-  };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

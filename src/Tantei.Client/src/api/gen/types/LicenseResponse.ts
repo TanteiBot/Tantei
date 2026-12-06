@@ -11,7 +11,6 @@ export type LicenseResponse = {
   /**
    * @description
    * Format: `uri`
-   * @type string
    */
   url: string | null;
 };

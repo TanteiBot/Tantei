@@ -5,20 +5,31 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  RefreshGuildsOptions,
-  RefreshGuildsResponses,
-} from "../../types/guilds/RefreshGuilds";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+
+type RefreshGuildsResponses = {
+  "204": unknown;
+  "401": ProblemDetails;
+  "502": ProblemDetails;
+};
 
 /**
  * `POST /api/guilds/refresh`
  */
 export function refreshGuilds<ThrowOnError extends boolean = true>(
-  options: Options<RefreshGuildsOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<RefreshGuildsResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<RefreshGuildsResponses, ThrowOnError>>(
     apiClient<RefreshGuildsResponses, ThrowOnError>({
       method: "POST",
       url: "/api/guilds/refresh",

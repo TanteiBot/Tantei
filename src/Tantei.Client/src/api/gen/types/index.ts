@@ -1,8 +1,3 @@
-export * from "./auth/index";
-export * from "./config/index";
-export * from "./credits/index";
-export * from "./guilds/index";
-export * from "./status/index";
 export type { AuthStateResponse } from "./AuthStateResponse";
 export type { CreditsResponse } from "./CreditsResponse";
 export type { CurrentUserResponse } from "./CurrentUserResponse";

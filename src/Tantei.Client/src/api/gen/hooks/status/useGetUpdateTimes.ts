@@ -14,11 +14,10 @@ import { toValue } from "vue";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getUpdateTimes } from "../../clients/status/getUpdateTimes";
-import type {
-  GetUpdateTimesStatus200,
-  GetUpdateTimesStatus401,
-  GetUpdateTimesStatus403,
-} from "../../types/status/GetUpdateTimes";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+import type { UpdateProviderStatusResponse } from "../../types/UpdateProviderStatusResponse";
+
+type GetUpdateTimesStatus200 = UpdateProviderStatusResponse[];
 
 export const getUpdateTimesQueryKey = () => [{ url: "/api/getUpdateTimes" }] as const;
 
@@ -32,7 +31,7 @@ export function getUpdateTimesQueryOptions(
   const queryKey = getUpdateTimesQueryKey();
   return queryOptions<
     GetUpdateTimesStatus200,
-    ResponseErrorConfig<GetUpdateTimesStatus401 | GetUpdateTimesStatus403>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
     GetUpdateTimesStatus200
   >({
     queryKey,
@@ -58,7 +57,7 @@ export function useGetUpdateTimes<
     query?: Partial<
       UseQueryOptions<
         GetUpdateTimesStatus200,
-        ResponseErrorConfig<GetUpdateTimesStatus401 | GetUpdateTimesStatus403>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -86,16 +85,15 @@ export function useGetUpdateTimes<
       queryKey,
     } as unknown as UseQueryOptions<
       GetUpdateTimesStatus200,
-      ResponseErrorConfig<GetUpdateTimesStatus401 | GetUpdateTimesStatus403>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
       TData,
       GetUpdateTimesStatus200,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<
-    TData,
-    ResponseErrorConfig<GetUpdateTimesStatus401 | GetUpdateTimesStatus403>
-  > & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
+    queryKey: TQueryKey;
+  };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

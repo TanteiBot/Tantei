@@ -5,17 +5,29 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type { GetCreditsOptions, GetCreditsResponses } from "../../types/credits/GetCredits";
+import type { CreditsResponse } from "../../types/CreditsResponse";
+
+type GetCreditsResponses = {
+  "200": CreditsResponse;
+};
 
 /**
  * `GET /api/credits`
  */
 export function getCredits<ThrowOnError extends boolean = true>(
-  options: Options<GetCreditsOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetCreditsResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetCreditsResponses, ThrowOnError>>(
     apiClient<GetCreditsResponses, ThrowOnError>({
       method: "GET",
       url: "/api/credits",

@@ -8,7 +8,6 @@ import { useMutation } from "@tanstack/vue-query";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { signOut } from "../../clients/auth/signOut";
-import type { SignOutStatus204 } from "../../types/auth/SignOut";
 
 export const signOutMutationKey = () => [{ url: "/api/auth/sign-out" }] as const;
 
@@ -17,12 +16,9 @@ export const signOutMutationKey = () => [{ url: "/api/auth/sign-out" }] as const
  */
 export function useSignOut<TContext>(
   options: {
-    mutation?: MutationObserverOptions<
-      SignOutStatus204,
-      ResponseErrorConfig<Error>,
-      undefined,
-      TContext
-    > & { client?: QueryClient };
+    mutation?: MutationObserverOptions<unknown, ResponseErrorConfig<Error>, undefined, TContext> & {
+      client?: QueryClient;
+    };
     client?: Partial<
       Omit<
         RequestConfig,
@@ -35,7 +31,7 @@ export function useSignOut<TContext>(
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? signOutMutationKey();
 
-  return useMutation<SignOutStatus204, ResponseErrorConfig<Error>, undefined, TContext>(
+  return useMutation<unknown, ResponseErrorConfig<Error>, undefined, TContext>(
     {
       mutationFn: async () => {
         return signOut({ ...config, throwOnError: true }).unwrap();

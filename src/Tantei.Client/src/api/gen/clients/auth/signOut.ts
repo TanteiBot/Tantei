@@ -5,17 +5,28 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type { SignOutOptions, SignOutResponses } from "../../types/auth/SignOut";
+
+type SignOutResponses = {
+  "204": unknown;
+};
 
 /**
  * `POST /api/auth/sign-out`
  */
 export function signOut<ThrowOnError extends boolean = true>(
-  options: Options<SignOutOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<SignOutResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<SignOutResponses, ThrowOnError>>(
     apiClient<SignOutResponses, ThrowOnError>({
       method: "POST",
       url: "/api/auth/sign-out",

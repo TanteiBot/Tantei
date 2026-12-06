@@ -5,17 +5,32 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type { PingOptions, PingResponses } from "../../types/status/Ping";
+import type { PingResponse } from "../../types/PingResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+
+type PingResponses = {
+  "200": PingResponse;
+  "401": ProblemDetails;
+  "403": ProblemDetails;
+};
 
 /**
  * `GET /api/ping`
  */
 export function ping<ThrowOnError extends boolean = true>(
-  options: Options<PingOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<PingResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<PingResponses, ThrowOnError>>(
     apiClient<PingResponses, ThrowOnError>({
       method: "GET",
       url: "/api/ping",

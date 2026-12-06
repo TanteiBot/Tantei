@@ -5,20 +5,31 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  GetInvitableGuildsOptions,
-  GetInvitableGuildsResponses,
-} from "../../types/guilds/GetInvitableGuilds";
+import type { InvitableGuildsResponse } from "../../types/InvitableGuildsResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+
+type GetInvitableGuildsResponses = {
+  "200": InvitableGuildsResponse;
+  "401": ProblemDetails;
+};
 
 /**
  * `GET /api/guilds/invitable`
  */
 export function getInvitableGuilds<ThrowOnError extends boolean = true>(
-  options: Options<GetInvitableGuildsOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetInvitableGuildsResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetInvitableGuildsResponses, ThrowOnError>>(
     apiClient<GetInvitableGuildsResponses, ThrowOnError>({
       method: "GET",
       url: "/api/guilds/invitable",
