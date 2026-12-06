@@ -5,20 +5,32 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  GetUpdateTimesOptions,
-  GetUpdateTimesResponses,
-} from "../../types/status/GetUpdateTimes";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+import type { UpdateProviderStatusResponse } from "../../types/UpdateProviderStatusResponse";
+
+type GetUpdateTimesResponses = {
+  "200": UpdateProviderStatusResponse[];
+  "401": ProblemDetails;
+  "403": ProblemDetails;
+};
 
 /**
  * `GET /api/getUpdateTimes`
  */
 export function getUpdateTimes<ThrowOnError extends boolean = true>(
-  options: Options<GetUpdateTimesOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetUpdateTimesResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetUpdateTimesResponses, ThrowOnError>>(
     apiClient<GetUpdateTimesResponses, ThrowOnError>({
       method: "GET",
       url: "/api/getUpdateTimes",

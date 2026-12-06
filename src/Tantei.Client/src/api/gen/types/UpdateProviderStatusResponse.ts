@@ -8,7 +8,6 @@ export type UpdateProviderStatusResponse = {
   inProgress: boolean;
   /**
    * @pattern ^-?(\d+\.)?\d{2}:\d{2}:\d{2}(\.\d{1,7})?$
-   * @type string
    */
   nextIn: string | null;
 };

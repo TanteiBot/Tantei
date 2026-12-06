@@ -45,6 +45,10 @@ updates:
         patterns:
           - "oxlint"
           - "eslint-plugin-oxlint"
+      kubb:
+        patterns:
+          - "kubb"
+          - "@kubb/*"
       npm-minor:
         patterns:
           - "*"

@@ -14,7 +14,7 @@ import { toValue } from "vue";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getCurrentUser } from "../../clients/auth/getCurrentUser";
-import type { GetCurrentUserStatus200 } from "../../types/auth/GetCurrentUser";
+import type { AuthStateResponse } from "../../types/AuthStateResponse";
 
 export const getCurrentUserQueryKey = () => [{ url: "/api/auth/me" }] as const;
 
@@ -26,37 +26,29 @@ export function getCurrentUserQueryOptions(
   > = {},
 ) {
   const queryKey = getCurrentUserQueryKey();
-  return queryOptions<GetCurrentUserStatus200, ResponseErrorConfig<Error>, GetCurrentUserStatus200>(
-    {
-      queryKey,
-      queryFn: async ({ signal }) => {
-        return getCurrentUser({
-          ...config,
-          signal: config.signal ?? signal,
-          throwOnError: true,
-        }).unwrap();
-      },
+  return queryOptions<AuthStateResponse, ResponseErrorConfig<Error>, AuthStateResponse>({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      return getCurrentUser({
+        ...config,
+        signal: config.signal ?? signal,
+        throwOnError: true,
+      }).unwrap();
     },
-  );
+  });
 }
 
 /**
  * `GET /api/auth/me`
  */
 export function useGetCurrentUser<
-  TData = GetCurrentUserStatus200,
-  TQueryData = GetCurrentUserStatus200,
+  TData = AuthStateResponse,
+  TQueryData = AuthStateResponse,
   TQueryKey extends QueryKey = GetCurrentUserQueryKey,
 >(
   options: {
     query?: Partial<
-      UseQueryOptions<
-        GetCurrentUserStatus200,
-        ResponseErrorConfig<Error>,
-        TData,
-        TQueryData,
-        TQueryKey
-      >
+      UseQueryOptions<AuthStateResponse, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>
     > & { client?: QueryClient };
     client?: Partial<
       Omit<
@@ -79,10 +71,10 @@ export function useGetCurrentUser<
       ...resolvedOptions,
       queryKey,
     } as unknown as UseQueryOptions<
-      GetCurrentUserStatus200,
+      AuthStateResponse,
       ResponseErrorConfig<Error>,
       TData,
-      GetCurrentUserStatus200,
+      AuthStateResponse,
       TQueryKey
     >,
     toValue(queryClient),

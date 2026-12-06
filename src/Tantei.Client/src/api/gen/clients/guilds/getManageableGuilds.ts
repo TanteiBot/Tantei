@@ -5,20 +5,32 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  GetManageableGuildsOptions,
-  GetManageableGuildsResponses,
-} from "../../types/guilds/GetManageableGuilds";
+import type { ManageableGuildResponse } from "../../types/ManageableGuildResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+
+type GetManageableGuildsResponses = {
+  "200": ManageableGuildResponse[];
+  "401": ProblemDetails;
+  "403": ProblemDetails;
+};
 
 /**
  * `GET /api/guilds/manageable`
  */
 export function getManageableGuilds<ThrowOnError extends boolean = true>(
-  options: Options<GetManageableGuildsOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetManageableGuildsResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetManageableGuildsResponses, ThrowOnError>>(
     apiClient<GetManageableGuildsResponses, ThrowOnError>({
       method: "GET",
       url: "/api/guilds/manageable",

@@ -14,11 +14,10 @@ import { toValue } from "vue";
 
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getManageableGuilds } from "../../clients/guilds/getManageableGuilds";
-import type {
-  GetManageableGuildsStatus200,
-  GetManageableGuildsStatus401,
-  GetManageableGuildsStatus403,
-} from "../../types/guilds/GetManageableGuilds";
+import type { ManageableGuildResponse } from "../../types/ManageableGuildResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
+
+type GetManageableGuildsStatus200 = ManageableGuildResponse[];
 
 export const getManageableGuildsQueryKey = () => [{ url: "/api/guilds/manageable" }] as const;
 
@@ -32,7 +31,7 @@ export function getManageableGuildsQueryOptions(
   const queryKey = getManageableGuildsQueryKey();
   return queryOptions<
     GetManageableGuildsStatus200,
-    ResponseErrorConfig<GetManageableGuildsStatus401 | GetManageableGuildsStatus403>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
     GetManageableGuildsStatus200
   >({
     queryKey,
@@ -58,7 +57,7 @@ export function useGetManageableGuilds<
     query?: Partial<
       UseQueryOptions<
         GetManageableGuildsStatus200,
-        ResponseErrorConfig<GetManageableGuildsStatus401 | GetManageableGuildsStatus403>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -86,16 +85,15 @@ export function useGetManageableGuilds<
       queryKey,
     } as unknown as UseQueryOptions<
       GetManageableGuildsStatus200,
-      ResponseErrorConfig<GetManageableGuildsStatus401 | GetManageableGuildsStatus403>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
       TData,
       GetManageableGuildsStatus200,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<
-    TData,
-    ResponseErrorConfig<GetManageableGuildsStatus401 | GetManageableGuildsStatus403>
-  > & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
+    queryKey: TQueryKey;
+  };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

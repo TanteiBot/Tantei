@@ -5,20 +5,29 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  GetSiteConfigOptions,
-  GetSiteConfigResponses,
-} from "../../types/config/GetSiteConfig";
+import type { SiteConfigResponse } from "../../types/SiteConfigResponse";
+
+type GetSiteConfigResponses = {
+  "200": SiteConfigResponse;
+};
 
 /**
  * `GET /api/config`
  */
 export function getSiteConfig<ThrowOnError extends boolean = true>(
-  options: Options<GetSiteConfigOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetSiteConfigResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetSiteConfigResponses, ThrowOnError>>(
     apiClient<GetSiteConfigResponses, ThrowOnError>({
       method: "GET",
       url: "/api/config",

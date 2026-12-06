@@ -5,20 +5,29 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
-import type {
-  GetCurrentUserOptions,
-  GetCurrentUserResponses,
-} from "../../types/auth/GetCurrentUser";
+import type { AuthStateResponse } from "../../types/AuthStateResponse";
+
+type GetCurrentUserResponses = {
+  "200": AuthStateResponse;
+};
 
 /**
  * `GET /api/auth/me`
  */
 export function getCurrentUser<ThrowOnError extends boolean = true>(
-  options: Options<GetCurrentUserOptions, ThrowOnError> = {},
+  options: Options<
+    {
+      body?: never;
+      path?: never;
+      query?: never;
+      headers?: never;
+    },
+    ThrowOnError
+  > = {},
 ): Unwrappable<RequestResult<GetCurrentUserResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options;
 
-  return withUnwrap(
+  return withUnwrap<RequestResult<GetCurrentUserResponses, ThrowOnError>>(
     apiClient<GetCurrentUserResponses, ThrowOnError>({
       method: "GET",
       url: "/api/auth/me",
