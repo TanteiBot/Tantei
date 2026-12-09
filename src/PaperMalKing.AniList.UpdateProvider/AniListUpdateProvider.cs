@@ -43,7 +43,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 		}
 
 		using var db = _dbContextFactory.CreateDbContext();
-		foreach (var dbUser in db.AniListUsersForChecking)
+		foreach (var dbUser in db.GetAniListUsersForChecking())
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
