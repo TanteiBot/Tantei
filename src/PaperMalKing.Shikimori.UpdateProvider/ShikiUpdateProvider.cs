@@ -45,7 +45,7 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 
 		using var db = _dbContextFactory.CreateDbContext();
 
-		foreach (var dbUser in db.ShikiUsersForChecking)
+		foreach (var dbUser in db.GetShikiUsersForChecking())
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{

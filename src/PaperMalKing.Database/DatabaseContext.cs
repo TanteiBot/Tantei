@@ -215,11 +215,11 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 	private static readonly Func<DatabaseContext, ulong, bool> DiscordUserExistsQuery = EF.CompileQuery((DatabaseContext db, ulong userId) =>
 		db.DiscordUsers.TagWith("Check discord user exists").Any(du => du.DiscordUserId == userId));
 
-	public IReadOnlyList<MalUser> MalUsersForChecking => [.. GetMalUsersQuery(this)];
+	public IReadOnlyList<MalUser> GetMalUsersForChecking() => [.. GetMalUsersQuery(this)];
 
-	public IReadOnlyList<ShikiUser> ShikiUsersForChecking => [.. GetShikiUsersQuery(this)];
+	public IReadOnlyList<ShikiUser> GetShikiUsersForChecking() => [.. GetShikiUsersQuery(this)];
 
-	public IReadOnlyList<AniListUser> AniListUsersForChecking => [.. GetAniListUsersQuery(this)];
+	public IReadOnlyList<AniListUser> GetAniListUsersForChecking() => [.. GetAniListUsersQuery(this)];
 
 	public DiscordGuild? GetGuildById(ulong guildId) => GuildByIdQuery(this, guildId);
 
