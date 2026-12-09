@@ -46,7 +46,7 @@ public sealed class DiscordTokenRefreshServiceTests
 		new(store, CreateDiscordOptions(), timeProvider, NullLogger<DiscordTokenRefreshService>.Instance, handler);
 
 	[Test]
-	public async Task TransientHttpFailureLeavesStoredTokenIntactAndReturnsNull()
+	public async Task TransientHttpFailureLeavesStoredTokenIntactAndReportsDiscordUnavailable()
 	{
 		var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 		var timeProvider = new FakeTimeProvider(start);
@@ -61,7 +61,7 @@ public sealed class DiscordTokenRefreshServiceTests
 
 		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
 
-		await Assert.That(result).IsNull();
+		await Assert.That(result.Status).IsEqualTo(DiscordAccessTokenStatus.DiscordUnavailable);
 		await Assert.That(handler.CallCount).IsEqualTo(1);
 		var stored = store.Get(UserId);
 		await Assert.That(stored).IsNotNull();
@@ -69,7 +69,7 @@ public sealed class DiscordTokenRefreshServiceTests
 	}
 
 	[Test]
-	public async Task InvalidGrantDeletesTheRowAndReturnsNull()
+	public async Task InvalidGrantDeletesTheRowAndReportsReauthRequired()
 	{
 		var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 		var timeProvider = new FakeTimeProvider(start);
@@ -87,7 +87,7 @@ public sealed class DiscordTokenRefreshServiceTests
 
 		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
 
-		await Assert.That(result).IsNull();
+		await Assert.That(result.Status).IsEqualTo(DiscordAccessTokenStatus.ReauthRequired);
 		await Assert.That(store.Get(UserId)).IsNull();
 	}
 
@@ -115,7 +115,7 @@ public sealed class DiscordTokenRefreshServiceTests
 
 		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
 
-		await Assert.That(result).IsEqualTo(RotatedAccessToken);
+		await Assert.That(result.AccessToken).IsEqualTo(RotatedAccessToken);
 		var stored = store.Get(UserId);
 		await Assert.That(stored!.AccessToken).IsEqualTo(RotatedAccessToken);
 		await Assert.That(stored.RefreshToken).IsEqualTo(RotatedRefreshToken);
@@ -148,8 +148,8 @@ public sealed class DiscordTokenRefreshServiceTests
 		var results = await Task.WhenAll(first, second);
 
 		await Assert.That(handler.CallCount).IsEqualTo(1);
-		await Assert.That(results[0]).IsEqualTo(RotatedAccessToken);
-		await Assert.That(results[1]).IsEqualTo(RotatedAccessToken);
+		await Assert.That(results[0].AccessToken).IsEqualTo(RotatedAccessToken);
+		await Assert.That(results[1].AccessToken).IsEqualTo(RotatedAccessToken);
 	}
 
 	[Test]
@@ -168,7 +168,45 @@ public sealed class DiscordTokenRefreshServiceTests
 
 		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
 
-		await Assert.That(result).IsEqualTo(AccessToken);
+		await Assert.That(result.AccessToken).IsEqualTo(AccessToken);
+		await Assert.That(handler.CallCount).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task UnreachableTokenEndpointLeavesStoredTokenIntactAndReportsDiscordUnavailable()
+	{
+		var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+		var timeProvider = new FakeTimeProvider(start);
+		var (store, _, connection) = await CreateStoreAsync(timeProvider);
+		await using var ownedConnection = connection;
+		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+
+		store.Save(UserId, AccessToken, RefreshToken, start.AddSeconds(1));
+
+		using var handler = new FakeHttpMessageHandler(_ => throw new HttpRequestException("unreachable"));
+		using var service = CreateService(store, timeProvider, handler);
+
+		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
+
+		await Assert.That(result.Status).IsEqualTo(DiscordAccessTokenStatus.DiscordUnavailable);
+		await Assert.That(store.Get(UserId)!.AccessToken).IsEqualTo(AccessToken);
+	}
+
+	[Test]
+	public async Task MissingTokenReportsReauthRequiredWithoutAnyHttpCall()
+	{
+		var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+		var timeProvider = new FakeTimeProvider(start);
+		var (store, _, connection) = await CreateStoreAsync(timeProvider);
+		await using var ownedConnection = connection;
+		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+
+		using var handler = new FakeHttpMessageHandler(_ => throw new InvalidOperationException("HTTP should not have been called"));
+		using var service = CreateService(store, timeProvider, handler);
+
+		var result = await service.GetValidAccessTokenAsync(UserId, cancellationToken);
+
+		await Assert.That(result.Status).IsEqualTo(DiscordAccessTokenStatus.ReauthRequired);
 		await Assert.That(handler.CallCount).IsEqualTo(0);
 	}
 }

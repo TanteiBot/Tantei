@@ -156,6 +156,9 @@ internal static partial class Log
 	public static partial void TransientDiscordTokenRefreshFailure(this ILogger<DiscordTokenRefreshService> logger, ulong discordUserId,
 																	 System.Net.HttpStatusCode statusCode);
 
+	[LoggerMessage(LogLevel.Warning, "Failed to refresh Discord OAuth token for {DiscordUserId} because Discord could not be reached")]
+	public static partial void DiscordTokenRefreshUnreachable(this ILogger<DiscordTokenRefreshService> logger, Exception ex, ulong discordUserId);
+
 	[LoggerMessage(LogLevel.Warning, "Failed to check guild admin status for {DiscordUserId} in guild {GuildId}")]
 	public static partial void FailedToCheckGuildAdminStatus(this ILogger<BotGuildPresence> logger, Exception ex, ulong guildId, ulong discordUserId);
 

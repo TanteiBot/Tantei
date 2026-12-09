@@ -29,7 +29,7 @@ export function getInvitableGuildsQueryOptions(
   const queryKey = getInvitableGuildsQueryKey();
   return queryOptions<
     InvitableGuildsResponse,
-    ResponseErrorConfig<ProblemDetails>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
     InvitableGuildsResponse
   >({
     queryKey,
@@ -55,7 +55,7 @@ export function useGetInvitableGuilds<
     query?: Partial<
       UseQueryOptions<
         InvitableGuildsResponse,
-        ResponseErrorConfig<ProblemDetails>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -83,13 +83,15 @@ export function useGetInvitableGuilds<
       queryKey,
     } as unknown as UseQueryOptions<
       InvitableGuildsResponse,
-      ResponseErrorConfig<ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
       TData,
       InvitableGuildsResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
+    queryKey: TQueryKey;
+  };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

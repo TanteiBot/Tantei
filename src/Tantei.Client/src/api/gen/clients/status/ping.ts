@@ -6,9 +6,11 @@
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
 import type { PingResponse } from "../../types/PingResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 type PingResponses = {
   "200": PingResponse;
+  "500": ProblemDetails;
 };
 
 /**

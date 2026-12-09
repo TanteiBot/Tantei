@@ -15,6 +15,7 @@ import { toValue } from "vue";
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { ping } from "../../clients/status/ping";
 import type { PingResponse } from "../../types/PingResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 export const pingQueryKey = () => [{ url: "/api/status/ping" }] as const;
 
@@ -26,7 +27,7 @@ export function pingQueryOptions(
   > = {},
 ) {
   const queryKey = pingQueryKey();
-  return queryOptions<PingResponse, ResponseErrorConfig<Error>, PingResponse>({
+  return queryOptions<PingResponse, ResponseErrorConfig<ProblemDetails>, PingResponse>({
     queryKey,
     queryFn: async ({ signal }) => {
       return ping({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap();
@@ -44,7 +45,13 @@ export function usePing<
 >(
   options: {
     query?: Partial<
-      UseQueryOptions<PingResponse, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>
+      UseQueryOptions<
+        PingResponse,
+        ResponseErrorConfig<ProblemDetails>,
+        TData,
+        TQueryData,
+        TQueryKey
+      >
     > & { client?: QueryClient };
     client?: Partial<
       Omit<
@@ -68,13 +75,13 @@ export function usePing<
       queryKey,
     } as unknown as UseQueryOptions<
       PingResponse,
-      ResponseErrorConfig<Error>,
+      ResponseErrorConfig<ProblemDetails>,
       TData,
       PingResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

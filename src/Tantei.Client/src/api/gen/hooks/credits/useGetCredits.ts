@@ -15,6 +15,7 @@ import { toValue } from "vue";
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getCredits } from "../../clients/credits/getCredits";
 import type { CreditsResponse } from "../../types/CreditsResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 export const getCreditsQueryKey = () => [{ url: "/api/credits" }] as const;
 
@@ -26,7 +27,7 @@ export function getCreditsQueryOptions(
   > = {},
 ) {
   const queryKey = getCreditsQueryKey();
-  return queryOptions<CreditsResponse, ResponseErrorConfig<Error>, CreditsResponse>({
+  return queryOptions<CreditsResponse, ResponseErrorConfig<ProblemDetails>, CreditsResponse>({
     queryKey,
     queryFn: async ({ signal }) => {
       return getCredits({
@@ -48,7 +49,13 @@ export function useGetCredits<
 >(
   options: {
     query?: Partial<
-      UseQueryOptions<CreditsResponse, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>
+      UseQueryOptions<
+        CreditsResponse,
+        ResponseErrorConfig<ProblemDetails>,
+        TData,
+        TQueryData,
+        TQueryKey
+      >
     > & { client?: QueryClient };
     client?: Partial<
       Omit<
@@ -72,13 +79,13 @@ export function useGetCredits<
       queryKey,
     } as unknown as UseQueryOptions<
       CreditsResponse,
-      ResponseErrorConfig<Error>,
+      ResponseErrorConfig<ProblemDetails>,
       TData,
       CreditsResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

@@ -15,6 +15,7 @@ import { toValue } from "vue";
 import type { RequestConfig, ResponseErrorConfig } from "../../.kubb/client";
 import { getCurrentUser } from "../../clients/auth/getCurrentUser";
 import type { AuthStateResponse } from "../../types/AuthStateResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 export const getCurrentUserQueryKey = () => [{ url: "/api/auth/me" }] as const;
 
@@ -26,7 +27,7 @@ export function getCurrentUserQueryOptions(
   > = {},
 ) {
   const queryKey = getCurrentUserQueryKey();
-  return queryOptions<AuthStateResponse, ResponseErrorConfig<Error>, AuthStateResponse>({
+  return queryOptions<AuthStateResponse, ResponseErrorConfig<ProblemDetails>, AuthStateResponse>({
     queryKey,
     queryFn: async ({ signal }) => {
       return getCurrentUser({
@@ -48,7 +49,13 @@ export function useGetCurrentUser<
 >(
   options: {
     query?: Partial<
-      UseQueryOptions<AuthStateResponse, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>
+      UseQueryOptions<
+        AuthStateResponse,
+        ResponseErrorConfig<ProblemDetails>,
+        TData,
+        TQueryData,
+        TQueryKey
+      >
     > & { client?: QueryClient };
     client?: Partial<
       Omit<
@@ -72,13 +79,13 @@ export function useGetCurrentUser<
       queryKey,
     } as unknown as UseQueryOptions<
       AuthStateResponse,
-      ResponseErrorConfig<Error>,
+      ResponseErrorConfig<ProblemDetails>,
       TData,
       AuthStateResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

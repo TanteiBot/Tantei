@@ -12,6 +12,7 @@ type GetUpdateTimesResponses = {
   "200": UpdateProviderStatusResponse[];
   "401": ProblemDetails;
   "403": ProblemDetails;
+  "500": ProblemDetails;
 };
 
 /**

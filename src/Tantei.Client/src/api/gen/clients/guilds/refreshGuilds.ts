@@ -10,6 +10,7 @@ import type { ProblemDetails } from "../../types/ProblemDetails";
 type RefreshGuildsResponses = {
   "204": unknown;
   "401": ProblemDetails;
+  "500": ProblemDetails;
   "502": ProblemDetails;
 };
 

@@ -19,7 +19,7 @@ export function useRefreshGuilds<TContext>(
   options: {
     mutation?: MutationObserverOptions<
       unknown,
-      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
       undefined,
       TContext
     > & { client?: QueryClient };
@@ -37,7 +37,7 @@ export function useRefreshGuilds<TContext>(
 
   return useMutation<
     unknown,
-    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
     undefined,
     TContext
   >(
