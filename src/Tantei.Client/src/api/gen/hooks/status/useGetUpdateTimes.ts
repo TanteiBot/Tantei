@@ -31,7 +31,7 @@ export function getUpdateTimesQueryOptions(
   const queryKey = getUpdateTimesQueryKey();
   return queryOptions<
     GetUpdateTimesStatus200,
-    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
     GetUpdateTimesStatus200
   >({
     queryKey,
@@ -57,7 +57,7 @@ export function useGetUpdateTimes<
     query?: Partial<
       UseQueryOptions<
         GetUpdateTimesStatus200,
-        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -85,15 +85,16 @@ export function useGetUpdateTimes<
       queryKey,
     } as unknown as UseQueryOptions<
       GetUpdateTimesStatus200,
-      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
       TData,
       GetUpdateTimesStatus200,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
-    queryKey: TQueryKey;
-  };
+  ) as UseQueryReturnType<
+    TData,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>
+  > & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

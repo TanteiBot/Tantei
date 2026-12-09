@@ -19,15 +19,17 @@ public sealed class UserGuildsProvider(UserGuildsCache _userGuildsCache,
 			return UserGuildsLookupResult.Found(cached);
 		}
 
-		var accessToken = await _tokenRefreshService.GetValidAccessTokenAsync(discordUserId, cancellationToken);
-		if (accessToken is null)
+		var token = await _tokenRefreshService.GetValidAccessTokenAsync(discordUserId, cancellationToken);
+		if (!token.IsValid)
 		{
-			return UserGuildsLookupResult.ReauthRequired;
+			return token.Status == DiscordAccessTokenStatus.ReauthRequired
+				? UserGuildsLookupResult.ReauthRequired
+				: UserGuildsLookupResult.DiscordUnavailable;
 		}
 
 		try
 		{
-			var guilds = await _guildsClient.GetGuildsAsync(accessToken, cancellationToken);
+			var guilds = await _guildsClient.GetGuildsAsync(token.AccessToken, cancellationToken);
 			_userGuildsCache.Set(discordUserId, guilds);
 			return UserGuildsLookupResult.Found(guilds);
 		}
