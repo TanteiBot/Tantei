@@ -5,9 +5,11 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 type SignOutResponses = {
   "204": unknown;
+  "500": ProblemDetails;
 };
 
 /**

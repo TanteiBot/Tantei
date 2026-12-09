@@ -30,7 +30,8 @@ builder.Services.AddWebResponseCompression();
 
 builder.Services.AddSingleton<CreditsProvider>();
 
-builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>());
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>()
+											   .AddDocumentTransformer<InternalServerErrorResponseTransformer>());
 
 builder.Host.UseDefaultServiceProvider(c =>
 {

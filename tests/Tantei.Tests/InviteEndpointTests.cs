@@ -92,6 +92,21 @@ public sealed class InviteEndpointTests
 	}
 
 	[Test]
+	[Arguments("abc")]
+	[Arguments("-42")]
+	[Arguments("+42")]
+	[Arguments("18446744073709551616")]
+	public async Task MalformedGuildIdRedirectsToMeWithNotInvitable(string guildId)
+	{
+		await using var host = await InviteHost.StartAsync(InviteMode.Public, InvitableLookup);
+		var sessionCookie = await host.SignInAsync();
+
+		using var response = await host.GetAsync($"/api/guilds/{guildId}/invite", sessionCookie);
+
+		await AssertRedirectAsync(response, "/me?inviteError=not-invitable");
+	}
+
+	[Test]
 	public async Task InvitableGuildRedirectsToDiscordAuthorize()
 	{
 		await using var host = await InviteHost.StartAsync(InviteMode.Public, InvitableLookup);

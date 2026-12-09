@@ -31,7 +31,7 @@ export function getManageableGuildsQueryOptions(
   const queryKey = getManageableGuildsQueryKey();
   return queryOptions<
     GetManageableGuildsStatus200,
-    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
     GetManageableGuildsStatus200
   >({
     queryKey,
@@ -57,7 +57,7 @@ export function useGetManageableGuilds<
     query?: Partial<
       UseQueryOptions<
         GetManageableGuildsStatus200,
-        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -85,15 +85,16 @@ export function useGetManageableGuilds<
       queryKey,
     } as unknown as UseQueryOptions<
       GetManageableGuildsStatus200,
-      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
       TData,
       GetManageableGuildsStatus200,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
-    queryKey: TQueryKey;
-  };
+  ) as UseQueryReturnType<
+    TData,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>
+  > & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

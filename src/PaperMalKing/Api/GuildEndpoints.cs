@@ -59,12 +59,17 @@ internal static class GuildEndpoints
 
 		group.MapGet("/{guildId}/invite",
 			async Task<RedirectHttpResult> (HttpContext context,
-											ulong guildId,
+											string guildId,
 											GuildQueryService guildQueryService,
 											InviteAuthorization inviteAuthorization,
 											IUserGuildsProvider userGuildsProvider,
 											IOptions<DiscordOptions> discordOptions) =>
 			{
+				if (!ulong.TryParse(guildId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedGuildId))
+				{
+					return TypedResults.Redirect(InviteRedirects.NotInvitable);
+				}
+
 				var eligibility = await inviteAuthorization.GetEligibilityAsync(context.User, context.RequestAborted);
 				if (eligibility != InviteEligibility.Allowed)
 				{
@@ -82,7 +87,7 @@ internal static class GuildEndpoints
 				{
 					UserGuildsLookupStatus.ReauthRequired => InviteRedirects.ReauthRequired,
 					UserGuildsLookupStatus.DiscordUnavailable => InviteRedirects.DiscordUnavailable,
-					_ when guildQueryService.GetInvitableGuilds(lookup.Guilds).All(g => g.GuildId != guildId) => InviteRedirects.NotInvitable,
+					_ when guildQueryService.GetInvitableGuilds(lookup.Guilds).All(g => g.GuildId != parsedGuildId) => InviteRedirects.NotInvitable,
 					_ => null,
 				};
 				if (failure is not null)
@@ -93,7 +98,7 @@ internal static class GuildEndpoints
 				var clientId = Uri.EscapeDataString(discordOptions.Value.ClientId);
 				return TypedResults.Redirect($"{DiscordApiConstants.AuthorizeUrl}?client_id={clientId}" +
 											 $"&scope={DiscordApiConstants.InviteScopes}&permissions={DiscordApiConstants.InvitePermissions}" +
-											 $"&guild_id={guildId.ToString(CultureInfo.InvariantCulture)}&disable_guild_select=true");
+											 $"&guild_id={parsedGuildId.ToString(CultureInfo.InvariantCulture)}&disable_guild_select=true");
 			}).RequireAuthorization(TanteiPolicies.SignedIn)
 			  .RedirectSignedOutTo(InviteRedirects.SignedOut)
 			  .Produces(StatusCodes.Status302Found)
@@ -105,25 +110,25 @@ internal static class GuildEndpoints
 																						 UserGuildsCache cache) =>
 		{
 			var discordUserId = ParseUserId(context);
-			var accessToken = await tokenRefreshService.GetValidAccessTokenAsync(discordUserId, context.RequestAborted);
-			if (accessToken is null)
+			var token = await tokenRefreshService.GetValidAccessTokenAsync(discordUserId, context.RequestAborted);
+			if (!token.IsValid)
 			{
-				return TypedResults.Problem(detail: "The stored Discord authorization is no longer valid, sign in again.",
-											statusCode: StatusCodes.Status401Unauthorized,
-											title: "Unauthorized");
+				return token.Status == DiscordAccessTokenStatus.ReauthRequired
+					? TypedResults.Problem(detail: "The stored Discord authorization is no longer valid, sign in again.",
+										   statusCode: StatusCodes.Status401Unauthorized,
+										   title: "Unauthorized")
+					: DiscordUnreachableProblem();
 			}
 
 			IReadOnlyList<DiscordPartialGuild> guilds;
 			try
 			{
-				guilds = await guildsClient.GetGuildsAsync(accessToken, context.RequestAborted);
+				guilds = await guildsClient.GetGuildsAsync(token.AccessToken, context.RequestAborted);
 			}
 			catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) &&
 										!context.RequestAborted.IsCancellationRequested)
 			{
-				return TypedResults.Problem(detail: "Discord could not be reached while refreshing the guild list.",
-											statusCode: (int)HttpStatusCode.BadGateway,
-											title: "Bad Gateway");
+				return DiscordUnreachableProblem();
 			}
 
 			cache.Set(discordUserId, guilds);
@@ -135,6 +140,11 @@ internal static class GuildEndpoints
 
 		return endpoints;
 	}
+
+	private static ProblemHttpResult DiscordUnreachableProblem()
+		=> TypedResults.Problem(detail: "Discord could not be reached while refreshing the guild list.",
+								statusCode: (int)HttpStatusCode.BadGateway,
+								title: "Bad Gateway");
 
 	private static ulong ParseUserId(HttpContext context)
 		=> ulong.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!, CultureInfo.InvariantCulture);
