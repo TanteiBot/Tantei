@@ -234,11 +234,11 @@ internal static partial class Extensions
 				await client.GetUserHistoryAsync(userId, page, limit, options, cancellationToken);
 			hnp = paginatedHasNextPage;
 			var toAcc = paginatedData.Where(e => e.Id > limitHistoryEntryId).ToArray();
-			isLimitReached = paginatedData.Length == toAcc.Length;
+			isLimitReached = paginatedData.Length != toAcc.Length;
 			acc.AddRange(toAcc);
 		}
 
-		return acc;
+		return [.. acc.DistinctBy(static e => e.Id)];
 	}
 
 	public static List<List<History>> GroupSimilarHistoryEntries(this IReadOnlyList<History> source)
