@@ -24,7 +24,6 @@ public static class UpdateTypesHelper<[DynamicallyAccessedMembers(DynamicallyAcc
 									x.Description.Equals(value, StringComparison.OrdinalIgnoreCase))!.Value;
 	}
 
-	[SuppressMessage("Performance", "EA0006:Replace uses of 'Enum.GetName' and 'Enum.ToString' for improved performance", Justification = "Generics don't have access to non-generic extensions")]
 	private static EnumInfo<T>[] CreateFeaturesInfo()
 	{
 		var ti = typeof(T).GetTypeInfo();

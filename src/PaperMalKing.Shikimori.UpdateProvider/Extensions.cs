@@ -21,7 +21,6 @@ using PaperMalKing.UpdatesProviders.Base;
 namespace PaperMalKing.Shikimori.UpdateProvider;
 
 [SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1101:Prefix local calls with this", Justification = "False positive")]
-[SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don\'t access instance data should be static", Justification = "False positive")]
 internal static partial class Extensions
 {
 	[GeneratedRegex(@"\[.+?\]", RegexOptions.Compiled | RegexOptions.NonBacktracking, matchTimeoutMilliseconds: 1000 /*1s*/)]
@@ -235,11 +234,11 @@ internal static partial class Extensions
 				await client.GetUserHistoryAsync(userId, page, limit, options, cancellationToken);
 			hnp = paginatedHasNextPage;
 			var toAcc = paginatedData.Where(e => e.Id > limitHistoryEntryId).ToArray();
-			isLimitReached = paginatedData.Length == toAcc.Length;
+			isLimitReached = paginatedData.Length != toAcc.Length;
 			acc.AddRange(toAcc);
 		}
 
-		return acc;
+		return [.. acc.DistinctBy(static e => e.Id)];
 	}
 
 	public static List<List<History>> GroupSimilarHistoryEntries(this IReadOnlyList<History> source)

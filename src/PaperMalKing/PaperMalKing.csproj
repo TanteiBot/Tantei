@@ -5,6 +5,7 @@
         <IsPackable>false</IsPackable>
         <SpaRoot>..\Tantei.Client\</SpaRoot>
         <ServerGarbageCollection>false</ServerGarbageCollection>
+        <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
         <OpenApiDocumentsDirectory>$(SpaRoot)</OpenApiDocumentsDirectory>
         <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
         <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
@@ -261,20 +262,13 @@
         </ItemGroup>
     </Target>
 
-    <Target Name="BuildSpa" Condition="'$(SkipSpaBuild)' != 'true'">
+    <Target Name="BuildSpa" BeforeTargets="BeforeBuild" Condition="'$(SkipSpaBuild)' != 'true' and '$(_IsPublishing)' == 'true'">
         <Message Importance="high" Text="Building Vue SPA in $(SpaRoot)" />
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" />
         <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
-    </Target>
-
-    <Target Name="IncludeSpaInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="BuildSpa">
         <ItemGroup>
-            <_SpaBuildOutput Include="$(MSBuildProjectDirectory)\wwwroot\**" />
-            <ResolvedFileToPublish Include="@(_SpaBuildOutput->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
-                <RelativePath>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
-                <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-                <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-            </ResolvedFileToPublish>
+            <Content Remove="@(Content)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('wwwroot'))" />
+            <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
         </ItemGroup>
     </Target>
 

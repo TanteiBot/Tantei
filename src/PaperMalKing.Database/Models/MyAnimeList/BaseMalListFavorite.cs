@@ -3,10 +3,12 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Diagnostics.CodeAnalysis;
 
 namespace PaperMalKing.Database.Models.MyAnimeList;
 
-public abstract class BaseMalListFavorite : BaseMalFavorite
+[SuppressMessage("StyleCop.CSharp.OrderingRules", "SA1206:Declaration keywords should follow order", Justification = "Visibility comes first")]
+public closed class BaseMalListFavorite : BaseMalFavorite
 {
 	[DatabaseGenerated(DatabaseGeneratedOption.None)]
 	[Required]

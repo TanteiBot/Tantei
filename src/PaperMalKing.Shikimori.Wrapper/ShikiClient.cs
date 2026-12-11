@@ -4,7 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Net.Mime;
 using GraphQL.Client.Http;
 using Microsoft.Extensions.Logging;
@@ -13,6 +12,7 @@ using PaperMalKing.Shikimori.Wrapper.Abstractions;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Media;
+using PaperMalKing.Shikimori.Wrapper.GraphQL;
 using PaperMalKing.Shikimori.Wrapper.Responses;
 
 namespace PaperMalKing.Shikimori.Wrapper;
@@ -24,7 +24,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	{
 		_logger.RequestingUserInfo(nickname);
 
-		var result = await _graphQlClient.SendQueryAsync<UserInfoResponse>(new(Queries.UserByNicknameQuery, new { nickname }), cancellationToken);
+		var result = await _graphQlClient.SendQueryAsync<UserInfoResponse>(new(Queries.UserByNicknameQuery, new UserByNicknameVariables(nickname)), cancellationToken);
 
 		return result.Data.Users[0];
 	}
@@ -49,28 +49,20 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 
 	public async Task<Paginatable<History>> GetUserHistoryAsync(uint userId, uint page, byte limit, HistoryRequestOptions options, CancellationToken cancellationToken)
 	{
-		var url = $"{Constants.BaseUsersApiUrl}/{userId}/history";
 		limit = limit > Constants.HistoryLimit ? Constants.HistoryLimit : limit;
 		_logger.RequestingHistoryPage(userId, page);
 
-		using var content = new MultipartFormDataContent
-		{
-			{ new StringContent(page.ToString(CultureInfo.InvariantCulture)), "page" },
-			{ new StringContent(limit.ToString(CultureInfo.InvariantCulture)), "limit" },
-		};
+		var url = $"{Constants.BaseUsersApiUrl}/{userId}/history?page={page}&limit={limit}";
 		if (options != HistoryRequestOptions.Any)
 		{
-			content.Add(new StringContent(options.ToString()), "target_type");
+			url += $"&target_type={options}";
 		}
 
-		using var rm = new HttpRequestMessage(HttpMethod.Get, url)
-		{
-			Content = content,
-		};
-		using var response = await _httpClient.SendAsync(rm, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+		using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
 		if (!response.IsSuccessStatusCode)
 		{
+			_logger.FailedToGetHistory(userId, page, response.StatusCode);
 			return Paginatable<History>.Empty;
 		}
 
@@ -94,7 +86,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	{
 		var query = type == ListEntryType.Anime ? Queries.GetAnimeQuery(requestOptions) : Queries.GetMangaQuery(requestOptions);
 
-		return new(query, new { ids = id.ToString(CultureInfo.InvariantCulture) });
+		return new(query, new MediaByIdsVariables(id.ToString(CultureInfo.InvariantCulture)));
 	}
 
 	public async Task<FavouritesInfo> GetFavouritesInfoAsync(FavouriteIds ids, RequestOptions options, CancellationToken cancellationToken)
@@ -173,7 +165,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	public async Task<IReadOnlyList<AnimeSearchMedia>> SearchAnimeAsync(string query, AnimeKind? kind, bool includeNsfw, CancellationToken cancellationToken)
 	{
 		_logger.SearchingMedia(ListEntryType.Anime, query, kind?.ToGraphQlKind(), includeNsfw);
-		var request = new GraphQLHttpRequest(Queries.GetAnimeSearchQuery(kind, includeNsfw), new { search = query });
+		var request = new GraphQLHttpRequest(Queries.GetAnimeSearchQuery(kind, includeNsfw), new MediaSearchVariables(query));
 
 		var response = await _graphQlClient.SendQueryAsync<MediaResponse<AnimeSearchMedia>>(request, cancellationToken);
 
@@ -183,7 +175,7 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 	public async Task<IReadOnlyList<MangaSearchMedia>> SearchMangaAsync(string query, MangaKind? kind, bool includeNsfw, CancellationToken cancellationToken)
 	{
 		_logger.SearchingMedia(ListEntryType.Manga, query, kind?.ToGraphQlKind(), includeNsfw);
-		var request = new GraphQLHttpRequest(Queries.GetMangaSearchQuery(kind, includeNsfw), new { search = query });
+		var request = new GraphQLHttpRequest(Queries.GetMangaSearchQuery(kind, includeNsfw), new MediaSearchVariables(query));
 
 		var response = await _graphQlClient.SendQueryAsync<MediaResponse<MangaSearchMedia>>(request, cancellationToken);
 
@@ -192,19 +184,14 @@ public sealed class ShikiClient(HttpClient _httpClient, ILogger<ShikiClient> _lo
 
 	public async Task<IReadOnlyList<UserAchievement>> GetUserAchievementsAsync(uint userId, CancellationToken cancellationToken)
 	{
-		const string url = $"{Constants.BaseApiUrl}/achievements";
+		var url = $"{Constants.BaseApiUrl}/achievements?user_id={userId}";
 		_logger.RequestingUserAchievements(userId);
-		using var rm = new HttpRequestMessage(HttpMethod.Get, url)
-		{
-			Content = new MultipartFormDataContent
-			{
-				{ new StringContent(userId.ToString("D", CultureInfo.InvariantCulture)), "user_id" },
-			},
-		};
-		using var response = await _httpClient.SendAsync(rm, HttpCompletionOption.ResponseContentRead, cancellationToken);
+		using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseContentRead, cancellationToken);
 
-		if (!response.IsSuccessStatusCode || !string.Equals(response.Content.Headers.ContentType?.MediaType, MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase))
+		var mediaType = response.Content.Headers.ContentType?.MediaType;
+		if (!response.IsSuccessStatusCode || !string.Equals(mediaType, MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase))
 		{
+			_logger.FailedToGetUserAchievements(userId, response.StatusCode, mediaType);
 			return [];
 		}
 

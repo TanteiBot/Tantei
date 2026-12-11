@@ -6,9 +6,11 @@
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
 import type { CreditsResponse } from "../../types/CreditsResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 type GetCreditsResponses = {
   "200": CreditsResponse;
+  "500": ProblemDetails;
 };
 
 /**

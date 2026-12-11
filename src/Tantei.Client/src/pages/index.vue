@@ -19,6 +19,8 @@ const signInErrorKey = computed<TranslationKey | null>(() => {
       return "home.error.expired";
     case "failed":
       return "home.error.failed";
+    case "signed-out":
+      return "home.error.signedOut";
     default:
       return null;
   }

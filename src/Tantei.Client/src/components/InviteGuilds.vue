@@ -17,8 +17,10 @@ const { mode, eligibility, guilds } = defineProps<{
 
 const messageKey = computed<TranslationKey | null>(() => {
   switch (eligibility) {
-    case inviteEligibility.Unknown:
-      return "invite.unavailable";
+    case inviteEligibility.ReauthRequired:
+      return "invite.reauthRequired";
+    case inviteEligibility.DiscordUnavailable:
+      return "invite.discordUnavailable";
     case inviteEligibility.NotAllowed:
       return mode === inviteMode.SemiPrivate
         ? "invite.blocked.semiPrivate"

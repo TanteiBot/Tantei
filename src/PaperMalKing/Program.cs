@@ -26,10 +26,12 @@ foreach (var dir in (Span<string>)[Environment.GetEnvironmentVariable("TANTEI_CO
 #endif
 
 builder.Services.AddWebAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddWebResponseCompression();
 
 builder.Services.AddSingleton<CreditsProvider>();
 
-builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>());
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>()
+											   .AddDocumentTransformer<InternalServerErrorResponseTransformer>());
 
 builder.Host.UseDefaultServiceProvider(c =>
 {
@@ -56,7 +58,7 @@ if (!app.Environment.IsDevelopment())
 	app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
+app.UseResponseCompression();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -67,7 +69,7 @@ if (app.Environment.IsDevelopment())
 	app.MapScalarApiReference(x => x.DisableAgent()).AllowAnonymous();
 }
 
+app.MapStaticAssets().AllowAnonymous().WithImmutableViteAssets();
 app.MapApiEndpoints();
-app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();

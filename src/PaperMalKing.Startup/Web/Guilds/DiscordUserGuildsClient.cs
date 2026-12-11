@@ -3,7 +3,6 @@
 
 using System.Globalization;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using DSharpPlus;
 
@@ -19,7 +18,7 @@ public sealed class DiscordUserGuildsClient(HttpClient _httpClient)
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 		using var response = await _httpClient.SendAsync(request, cancellationToken);
 		response.EnsureSuccessStatusCode();
-		var payload = await response.Content.ReadFromJsonAsync<IReadOnlyList<PartialGuildPayload>>(cancellationToken) ?? [];
+		var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.IReadOnlyListPartialGuildPayload, cancellationToken) ?? [];
 		return [.. payload.Select(Map)];
 	}
 
@@ -31,7 +30,7 @@ public sealed class DiscordUserGuildsClient(HttpClient _httpClient)
 		return new(id, payload.Name, iconUrl, permissions);
 	}
 
-	private sealed record PartialGuildPayload(
+	internal sealed record PartialGuildPayload(
 		[property: JsonPropertyName("id")] string Id,
 		[property: JsonPropertyName("name")] string Name,
 		[property: JsonPropertyName("icon")] string? Icon,

@@ -17,7 +17,7 @@ import { ping } from "../../clients/status/ping";
 import type { PingResponse } from "../../types/PingResponse";
 import type { ProblemDetails } from "../../types/ProblemDetails";
 
-export const pingQueryKey = () => [{ url: "/api/ping" }] as const;
+export const pingQueryKey = () => [{ url: "/api/status/ping" }] as const;
 
 export type PingQueryKey = ReturnType<typeof pingQueryKey>;
 
@@ -27,11 +27,7 @@ export function pingQueryOptions(
   > = {},
 ) {
   const queryKey = pingQueryKey();
-  return queryOptions<
-    PingResponse,
-    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
-    PingResponse
-  >({
+  return queryOptions<PingResponse, ResponseErrorConfig<ProblemDetails>, PingResponse>({
     queryKey,
     queryFn: async ({ signal }) => {
       return ping({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap();
@@ -40,7 +36,7 @@ export function pingQueryOptions(
 }
 
 /**
- * `GET /api/ping`
+ * `GET /api/status/ping`
  */
 export function usePing<
   TData = PingResponse,
@@ -51,7 +47,7 @@ export function usePing<
     query?: Partial<
       UseQueryOptions<
         PingResponse,
-        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+        ResponseErrorConfig<ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -79,15 +75,13 @@ export function usePing<
       queryKey,
     } as unknown as UseQueryOptions<
       PingResponse,
-      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails>,
       TData,
       PingResponse,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
-    queryKey: TQueryKey;
-  };
+  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails>> & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

@@ -1,7 +1,6 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Diagnostics;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using Humanizer;
@@ -61,15 +60,14 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 		return eb.AddFieldIfPresent("Description", NormalizeDescription(description).Trim().Truncate(DescriptionLimit));
 	}
 
-	public static DiscordEmbedBuilder Convert(ISiteUrlable obj, User user, bool added, AniListUser dbUser)
+	public static DiscordEmbedBuilder Convert(ResolvedFavourite favourite, User user, bool added, AniListUser dbUser)
 	{
-		return obj switch
+		return favourite switch
 		{
 			Media media => Convert(media, user, added, dbUser),
 			Character character => Convert(character, user, added, dbUser),
 			Staff staff => Convert(staff, user, added, dbUser),
 			Studio studio => Convert(studio, user, added, dbUser),
-			_ => throw new UnreachableException(),
 		};
 	}
 

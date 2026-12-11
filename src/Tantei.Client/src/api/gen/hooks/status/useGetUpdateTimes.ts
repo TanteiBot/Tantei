@@ -19,7 +19,7 @@ import type { UpdateProviderStatusResponse } from "../../types/UpdateProviderSta
 
 type GetUpdateTimesStatus200 = UpdateProviderStatusResponse[];
 
-export const getUpdateTimesQueryKey = () => [{ url: "/api/getUpdateTimes" }] as const;
+export const getUpdateTimesQueryKey = () => [{ url: "/api/status/update-times" }] as const;
 
 export type GetUpdateTimesQueryKey = ReturnType<typeof getUpdateTimesQueryKey>;
 
@@ -31,7 +31,7 @@ export function getUpdateTimesQueryOptions(
   const queryKey = getUpdateTimesQueryKey();
   return queryOptions<
     GetUpdateTimesStatus200,
-    ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
     GetUpdateTimesStatus200
   >({
     queryKey,
@@ -46,7 +46,7 @@ export function getUpdateTimesQueryOptions(
 }
 
 /**
- * `GET /api/getUpdateTimes`
+ * `GET /api/status/update-times`
  */
 export function useGetUpdateTimes<
   TData = GetUpdateTimesStatus200,
@@ -57,7 +57,7 @@ export function useGetUpdateTimes<
     query?: Partial<
       UseQueryOptions<
         GetUpdateTimesStatus200,
-        ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+        ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
         TData,
         TQueryData,
         TQueryKey
@@ -85,15 +85,16 @@ export function useGetUpdateTimes<
       queryKey,
     } as unknown as UseQueryOptions<
       GetUpdateTimesStatus200,
-      ResponseErrorConfig<ProblemDetails | ProblemDetails>,
+      ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>,
       TData,
       GetUpdateTimesStatus200,
       TQueryKey
     >,
     toValue(queryClient),
-  ) as UseQueryReturnType<TData, ResponseErrorConfig<ProblemDetails | ProblemDetails>> & {
-    queryKey: TQueryKey;
-  };
+  ) as UseQueryReturnType<
+    TData,
+    ResponseErrorConfig<ProblemDetails | ProblemDetails | ProblemDetails>
+  > & { queryKey: TQueryKey };
 
   queryResult.queryKey = queryKey as TQueryKey;
 

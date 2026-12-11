@@ -64,7 +64,7 @@ public static class HostBuilderExtensions
 						   List<EventId> eventIds =
 						   [
 							   RelationalEventId.MultipleCollectionIncludeWarning, RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning,
-							   RelationalEventId.AllIndexPropertiesNotToMappedToAnyTable,
+							   RelationalEventId.AllIndexPropertiesNotMappedToAnyTable,
 							   RelationalEventId.IndexPropertiesBothMappedAndNotMappedToTable,
 							   RelationalEventId.KeyPropertiesNotMappedToTable, RelationalEventId.ForeignKeyPropertiesMappedToUnrelatedTables,
 							   RelationalEventId.ForeignKeyTpcPrincipalWarning,
@@ -88,7 +88,8 @@ public static class HostBuilderExtensions
 			services.AddSingleton<IExecuteOnStartupService, MigrateOnStartupService>();
 			services.AddSingleton<IExecuteOnStartupService, WarnOnSeqOnStartupService>();
 
-			services.AddOptions<DiscordOptions>().BindConfiguration(DiscordOptions.Discord).ValidateDataAnnotations().ValidateOnStart();
+			services.AddOptions<DiscordOptions>().BindConfiguration(DiscordOptions.Discord).ValidateOnStart();
+			services.AddSingleton<IValidateOptions<DiscordOptions>, DiscordOptionsValidator>();
 			services.AddOptions<SeqOptions>().BindConfiguration(SeqOptions.Seq);
 			services.AddOptions<OtlpOptions>().BindConfiguration(OtlpOptions.Otlp);
 			services.AddResilienceEnricher();
@@ -119,7 +120,7 @@ public static class HostBuilderExtensions
 				options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
 				options.BodyReadTimeout = TimeSpan.FromSeconds(59);
 
-				foreach (var contentType in (ReadOnlySpan<string>)["application/json"])
+				foreach (var contentType in (ReadOnlySpan<string>)[System.Net.Mime.MediaTypeNames.Application.Json])
 				{
 					options.RequestBodyContentTypes.Add(contentType);
 					options.ResponseBodyContentTypes.Add(contentType);

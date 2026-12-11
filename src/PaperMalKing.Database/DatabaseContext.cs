@@ -90,7 +90,7 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			mu.Property(p => p.FavoritesIdHash).HasDefaultValue("");
 			mu.HasIndex(x => x.Features);
 			mu.HasIndex(x => x.DiscordUserId);
-			mu.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			mu.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 
 		modelBuilder.Entity<DiscordGuild>(dg => dg.HasIndex(x => x.DiscordGuildId));
@@ -141,8 +141,8 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			su.Property(x => x.FavouritesIdHash).HasDefaultValue("");
 			su.HasIndex(x => x.Features);
 			su.HasIndex(x => x.DiscordUserId);
-			su.OwnsMany(x => x.Achievements, achs => achs.ToJson());
-			su.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			su.ComplexCollection(x => x.Achievements, achs => achs.ToJson());
+			su.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 		modelBuilder.Entity<ShikiFavourite>(sf =>
 		{
@@ -166,7 +166,7 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			au.Property(x => x.FavouritesIdHash).HasDefaultValue("");
 			au.HasIndex(x => x.Features);
 			au.HasIndex(x => x.DiscordUserId);
-			au.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			au.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 
 		modelBuilder.Entity<AniListFavourite>(af =>
@@ -215,17 +215,15 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 	private static readonly Func<DatabaseContext, ulong, bool> DiscordUserExistsQuery = EF.CompileQuery((DatabaseContext db, ulong userId) =>
 		db.DiscordUsers.TagWith("Check discord user exists").Any(du => du.DiscordUserId == userId));
 
-#pragma warning disable S2365
-	public IReadOnlyList<MalUser> MalUsersForChecking => [.. GetMalUsersQuery(this)];
+	public IReadOnlyList<MalUser> GetMalUsersForChecking() => [.. GetMalUsersQuery(this)];
 
-	public IReadOnlyList<ShikiUser> ShikiUsersForChecking => [.. GetShikiUsersQuery(this)];
+	public IReadOnlyList<ShikiUser> GetShikiUsersForChecking() => [.. GetShikiUsersQuery(this)];
 
-	public IReadOnlyList<AniListUser> AniListUsersForChecking => [.. GetAniListUsersQuery(this)];
+	public IReadOnlyList<AniListUser> GetAniListUsersForChecking() => [.. GetAniListUsersQuery(this)];
 
 	public DiscordGuild? GetGuildById(ulong guildId) => GuildByIdQuery(this, guildId);
 
 	public DiscordUser? GetDiscordUserById(ulong userId) => DiscordUserByIdQuery(this, userId);
 
 	public bool DiscordUserExists(ulong userId) => DiscordUserExistsQuery(this, userId);
-#pragma warning restore S2365
 }

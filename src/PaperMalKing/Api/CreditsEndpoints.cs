@@ -19,6 +19,7 @@ internal static class CreditsEndpoints
 			   return TypedResults.Ok(creditsProvider.Credits);
 		   })
 		   .AllowAnonymous()
+		   .ShortCircuit()
 		   .WithName("GetCredits")
 		   .WithTags("Credits");
 

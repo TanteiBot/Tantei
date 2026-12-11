@@ -59,7 +59,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 
 		using var db = _dbContextFactory.CreateDbContext();
 
-		foreach (var dbUser in db.MalUsersForChecking)
+		foreach (var dbUser in db.GetMalUsersForChecking())
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{

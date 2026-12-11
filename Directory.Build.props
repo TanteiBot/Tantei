@@ -1,7 +1,6 @@
 <Project>
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <LangVersion>preview</LangVersion>
+        <TargetFramework>net11.0</TargetFramework>
         <OutputType>Library</OutputType>
         
         <!-- Debug -->
@@ -11,12 +10,13 @@
         <!-- GitVersion -->
         <GitVersion_NoFetchEnabled>false</GitVersion_NoFetchEnabled>
         <GitVersion_AllowShallowEnabled>true</GitVersion_AllowShallowEnabled>
-        <GitVersionTargetFramework>net10.0</GitVersionTargetFramework>
+        <GitVersionTargetFramework>net11.0</GitVersionTargetFramework>
 
         <!-- Nuget -->
         <NuGetAudit>true</NuGetAudit>
         <NuGetAuditLevel>low</NuGetAuditLevel>
         <NuGetAuditMode>all</NuGetAuditMode>
+        <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
         
         <!-- Misc -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -33,10 +33,10 @@
         <!-- Lint -->
         <Nullable>enable</Nullable>
         <WarningsAsErrors>nullable</WarningsAsErrors>
-        <Features>strict</Features>
+        <Features>strict;runtime-async=on</Features>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-        <AnalysisLevel>preview</AnalysisLevel>
+        <AnalysisLevel>latest</AnalysisLevel>
         <EnableNETAnalyzers>true</EnableNETAnalyzers>
         <AnalysisMode>All</AnalysisMode>
         <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
@@ -83,9 +83,6 @@
             IDE0022; <!--Use expression body for methods-->
             IDE0024; <!--Use expression body for operators-->
             IDE0028; <!-- Collection initialization can be simplified -->
-            IDE0051; <!-- TODO REMOVE, same as below. Name of rule: Remove unused private member -->
-            IDE0052; <!-- TODO REMOVE, seems to have false positives as of .NET 10.0.4. Name of rule: Remove unread private member -->
-            IDE0055; <!-- TODO REMOVE seems to be false positive -->
             IDE0058; <!--Remove unnecessary expression value-->
             IDE0061; <!--Use expression body for local functions-->
             IDE0160; <!--Namespace declaration preferences-->
@@ -154,7 +151,6 @@
     <Choose>
         <When Condition="'$(Configuration)' == 'Debug'">
             <PropertyGroup>
-                <EnablePreviewFeatures>true</EnablePreviewFeatures>
                 <WarningsNotAsErrors>$(WarningsNotAsErrors);
                     CA1031; <!--Modify to catch a more specific allowed exception type, or rethrow the exception-->
                     CA1822;
@@ -196,6 +192,8 @@
                     NU1902; <!-- Package has a known low moderate vulnerability -->
                     NU1903; <!-- Package has a known low high vulnerability -->
                     NU1904; <!-- Package has a known low critical vulnerability -->
+                    NETSDK1238;
+                    NETSDK1239;
                 </WarningsNotAsErrors>
             </PropertyGroup>
         </When>

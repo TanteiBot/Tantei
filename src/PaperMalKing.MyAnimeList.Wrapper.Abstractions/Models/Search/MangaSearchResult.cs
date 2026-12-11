@@ -6,8 +6,14 @@ using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaLi
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 
-public sealed class MangaSearchResult : BaseSearchResult<MangaMediaType, MangaPublishingStatus>
+public sealed class MangaSearchResult : BaseSearchResult
 {
+	[JsonPropertyName("media_type")]
+	public required MangaMediaType MediaType { get; init; }
+
+	[JsonPropertyName("status")]
+	public required MangaPublishingStatus Status { get; init; }
+
 	[JsonPropertyName("num_chapters")]
 	public required uint Chapters { get; init; }
 

@@ -3,12 +3,8 @@
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Tenrai;
 
-internal abstract record TenraiEnrichmentOutcome<TValue>
+internal closed record TenraiEnrichmentOutcome<TValue>
 {
-	private TenraiEnrichmentOutcome()
-	{
-	}
-
 	public sealed record Enriched(TValue Value) : TenraiEnrichmentOutcome<TValue>;
 
 	public sealed record NotFound : TenraiEnrichmentOutcome<TValue>;

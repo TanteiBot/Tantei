@@ -1,11 +1,31 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+
 import { useAuth, signIn } from "@/api/auth";
 import { useGetSiteConfig } from "@/api/gen/hooks/config";
 import { useGetInvitableGuilds, useGetManageableGuilds } from "@/api/gen/hooks/guilds";
 import InviteGuilds from "@/components/InviteGuilds.vue";
 import SignedInUserCard from "@/components/SignedInUserCard.vue";
+import type { TranslationKey } from "@/i18n/strict";
 
+const route = useRoute();
 const { user, isSignedIn, isLoading } = useAuth();
+
+const inviteErrorKey = computed<TranslationKey | null>(() => {
+  switch (route.query["inviteError"]) {
+    case "forbidden":
+      return "invite.error.forbidden";
+    case "not-invitable":
+      return "invite.error.notInvitable";
+    case "reauth-required":
+      return "invite.error.reauthRequired";
+    case "discord-unavailable":
+      return "invite.error.discordUnavailable";
+    default:
+      return null;
+  }
+});
 
 const { data: guilds } = useGetManageableGuilds({ query: { enabled: isSignedIn } });
 const { data: invitable } = useGetInvitableGuilds({ query: { enabled: isSignedIn } });
@@ -51,6 +71,15 @@ const { data: siteConfig } = useGetSiteConfig();
 
         <p v-else class="text-muted text-sm">{{ $tStrict("me.guilds.empty") }}</p>
       </UCard>
+
+      <UAlert
+        v-if="inviteErrorKey"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :title="$tStrict('common.error.title')"
+        :description="$tStrict(inviteErrorKey)"
+      />
 
       <InviteGuilds
         v-if="siteConfig && invitable"

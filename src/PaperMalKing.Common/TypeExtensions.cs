@@ -10,8 +10,6 @@ using DSharpPlus.Entities;
 namespace PaperMalKing.Common;
 
 [SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1101:Prefix local calls with this", Justification = "False positive")]
-[SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don\'t access instance data should be static", Justification = "False positive")]
-[SuppressMessage("Naming", "CA1708:Identifiers should differ by more than case", Justification = "Compiler error https://github.com/dotnet/sdk/issues/51716")]
 public static partial class TypeExtensions
 {
 	[GeneratedRegex("<.*?>", RegexOptions.Compiled, matchTimeoutMilliseconds: 1000/*1s*/)]

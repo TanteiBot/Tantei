@@ -1,15 +1,15 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Text.Json;
 using GraphQL.Client.Http;
-using GraphQL.Client.Serializer.SystemTextJson;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaperMalKing.AniList.UpdateProvider.Search;
 using PaperMalKing.AniList.Wrapper;
 using PaperMalKing.AniList.Wrapper.Abstractions;
+using PaperMalKing.AniList.Wrapper.GraphQL;
 using PaperMalKing.Common.RateLimiters;
 using PaperMalKing.Database.Models.AniList;
 using PaperMalKing.UpdatesProviders.Base.Features;
@@ -28,7 +28,8 @@ public static class ServiceCollectionExtensions
 			return;
 		}
 
-		serviceCollection.AddOptions<AniListOptions>().BindConfiguration(AniListOptions.AniList).ValidateDataAnnotations().ValidateOnStart();
+		serviceCollection.AddOptions<AniListOptions>().BindConfiguration(AniListOptions.AniList).ValidateOnStart();
+		serviceCollection.AddSingleton<IValidateOptions<AniListOptions>, AniListOptionsValidator>();
 		const int rpm = 29;
 
 		serviceCollection.AddHttpClient(ProviderConstants.Name).ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler
@@ -47,7 +48,7 @@ public static class ServiceCollectionExtensions
 			{
 				EndPoint = new(ClientConstants.BaseUrl),
 			};
-			var gqlc = new GraphQLHttpClient(options, new SystemTextJsonSerializer(new JsonSerializerOptions(JsonSerializerDefaults.Web)), httpClient);
+			var gqlc = new GraphQLHttpClient(options, AniListGraphQLSerializer.Create(), httpClient);
 
 			return new(gqlc, logger);
 		});

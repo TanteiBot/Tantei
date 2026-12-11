@@ -33,11 +33,14 @@ public sealed class UserGuildsProviderTests
 		return (new(factory, dataProtection!, timeProvider, NullLogger<DiscordOAuthTokenStore>.Instance), connection);
 	}
 
-	private static DiscordTokenRefreshService CreateTokenRefreshService(DiscordOAuthTokenStore store, TimeProvider timeProvider) =>
+	private static DiscordTokenRefreshService CreateTokenRefreshService(DiscordOAuthTokenStore store,
+																		TimeProvider timeProvider,
+																		FakeHttpMessageHandler? tokenEndpoint = null) =>
 		new(store,
 			Options.Create(new DiscordOptions { Token = "token", ClientId = "client-id", ClientSecret = "client-secret", Activities = [], }),
 			timeProvider,
-			NullLogger<DiscordTokenRefreshService>.Instance);
+			NullLogger<DiscordTokenRefreshService>.Instance,
+			tokenEndpoint);
 
 	private static UserGuildsProvider CreateProvider(UserGuildsCache cache, DiscordTokenRefreshService tokenRefreshService, HttpClient httpClient)
 		=> new(cache, tokenRefreshService, new(httpClient), NullLogger<UserGuildsProvider>.Instance);
@@ -61,10 +64,10 @@ public sealed class UserGuildsProviderTests
 		using var httpClient = CreateHttpClient(handler);
 		using var tokenRefreshService = CreateTokenRefreshService(store, timeProvider);
 
-		var guilds = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
+		var result = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
 
-		await Assert.That(guilds).IsNotNull();
-		await Assert.That(guilds!.Select(g => g.Id)).IsEquivalentTo([CachedGuildId,]);
+		await Assert.That(result.Status).IsEqualTo(UserGuildsLookupStatus.Found);
+		await Assert.That(result.Guilds.Select(g => g.Id)).IsEquivalentTo([CachedGuildId,]);
 		await Assert.That(handler.CallCount).IsEqualTo(0);
 	}
 
@@ -85,15 +88,15 @@ public sealed class UserGuildsProviderTests
 		using var httpClient = CreateHttpClient(handler);
 		using var tokenRefreshService = CreateTokenRefreshService(store, timeProvider);
 
-		var guilds = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
+		var result = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
 
-		await Assert.That(guilds).IsNotNull();
-		await Assert.That(guilds!.Select(g => g.Id)).IsEquivalentTo([FetchedGuildId,]);
+		await Assert.That(result.Status).IsEqualTo(UserGuildsLookupStatus.Found);
+		await Assert.That(result.Guilds.Select(g => g.Id)).IsEquivalentTo([FetchedGuildId,]);
 		await Assert.That(cache.TryGet(UserId, out _)).IsTrue();
 	}
 
 	[Test]
-	public async Task ReturnsNullWhenTheCacheIsColdAndNoTokenIsStored()
+	public async Task ReportsReauthRequiredWhenTheCacheIsColdAndNoTokenIsStored()
 	{
 		var timeProvider = new FakeTimeProvider(Start);
 		var (store, connection) = await CreateStoreAsync(timeProvider);
@@ -101,17 +104,21 @@ public sealed class UserGuildsProviderTests
 		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
 
 		using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+		var cache = new UserGuildsCache(memoryCache);
 		using var handler = new FakeHttpMessageHandler(_ => new(HttpStatusCode.OK));
 		using var httpClient = CreateHttpClient(handler);
 		using var tokenRefreshService = CreateTokenRefreshService(store, timeProvider);
 
-		var guilds = await CreateProvider(new(memoryCache), tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
+		var result = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
 
-		await Assert.That(guilds).IsNull();
+		await Assert.That(result.Status).IsEqualTo(UserGuildsLookupStatus.ReauthRequired);
+		await Assert.That(result.Guilds).IsEmpty();
+		await Assert.That(handler.CallCount).IsEqualTo(0);
+		await Assert.That(cache.TryGet(UserId, out _)).IsFalse();
 	}
 
 	[Test]
-	public async Task ReturnsNullWhenDiscordCannotBeReached()
+	public async Task ReportsDiscordUnavailableWhenDiscordCannotBeReached()
 	{
 		var timeProvider = new FakeTimeProvider(Start);
 		var (store, connection) = await CreateStoreAsync(timeProvider);
@@ -121,12 +128,39 @@ public sealed class UserGuildsProviderTests
 		store.Save(UserId, "access", "refresh", Start + TokenLifetime);
 
 		using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+		var cache = new UserGuildsCache(memoryCache);
 		using var handler = new FakeHttpMessageHandler(_ => throw new HttpRequestException("boom"));
 		using var httpClient = CreateHttpClient(handler);
 		using var tokenRefreshService = CreateTokenRefreshService(store, timeProvider);
 
-		var guilds = await CreateProvider(new(memoryCache), tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
+		var result = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
 
-		await Assert.That(guilds).IsNull();
+		await Assert.That(result.Status).IsEqualTo(UserGuildsLookupStatus.DiscordUnavailable);
+		await Assert.That(result.Guilds).IsEmpty();
+		await Assert.That(cache.TryGet(UserId, out _)).IsFalse();
+	}
+
+	[Test]
+	public async Task ReportsDiscordUnavailableWhenTheTokenRefreshFailsTransiently()
+	{
+		var timeProvider = new FakeTimeProvider(Start);
+		var (store, connection) = await CreateStoreAsync(timeProvider);
+		await using var ownedConnection = connection;
+		var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+
+		store.Save(UserId, "access", "refresh", Start.AddSeconds(1));
+
+		using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+		var cache = new UserGuildsCache(memoryCache);
+		using var guildsHandler = new FakeHttpMessageHandler(_ => new(HttpStatusCode.OK) { Content = new StringContent(GuildsPayload), });
+		using var httpClient = CreateHttpClient(guildsHandler);
+		using var tokenEndpoint = new FakeHttpMessageHandler(_ => new(HttpStatusCode.ServiceUnavailable));
+		using var tokenRefreshService = CreateTokenRefreshService(store, timeProvider, tokenEndpoint);
+
+		var result = await CreateProvider(cache, tokenRefreshService, httpClient).GetGuildsAsync(UserId, cancellationToken);
+
+		await Assert.That(result.Status).IsEqualTo(UserGuildsLookupStatus.DiscordUnavailable);
+		await Assert.That(guildsHandler.CallCount).IsEqualTo(0);
+		await Assert.That(store.Get(UserId)).IsNotNull();
 	}
 }
