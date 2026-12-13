@@ -36,7 +36,7 @@ public static class HostBuilderExtensions
 {
 	public static IHostBuilder ConfigureBotServices(this IHostBuilder hostBuilder)
 	{
-		static void RunSQLiteConfiguration()
+		static int RunSQLiteConfiguration()
 		{
 			SQLitePCL.Batteries_V2.Init();
 
@@ -44,7 +44,7 @@ public static class HostBuilderExtensions
 			// https://github.com/dotnet/efcore/issues/9994
 			// https://sqlite.org/threadsafe.html
 			const int sqliteMultithreadedMode = 2;
-			SQLitePCL.raw.sqlite3_config(sqliteMultithreadedMode);
+			return SQLitePCL.raw.sqlite3_config(sqliteMultithreadedMode);
 		}
 
 		hostBuilder
@@ -142,7 +142,9 @@ public static class HostBuilderExtensions
 			services.AddSingleton<UserCleanupService>();
 			services.AddSingleton<GeneralUserService>();
 			services.AddSingleton(typeof(CustomColorService<,>));
-			RunSQLiteConfiguration();
+			var sqliteConfigResultCode = RunSQLiteConfiguration();
+			services.AddSingleton<IExecuteOnStartupService>(provider =>
+				new WarnOnSqliteConfigurationOnStartupService(sqliteConfigResultCode, provider.GetRequiredService<ILogger<WarnOnSqliteConfigurationOnStartupService>>()));
 		});
 		return hostBuilder;
 	}

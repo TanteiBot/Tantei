@@ -43,13 +43,24 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 			return;
 		}
 
-		using var db = _dbContextFactory.CreateDbContext();
+		IReadOnlyList<uint> userIds;
+		using (var idsDb = _dbContextFactory.CreateDbContext())
+		{
+			userIds = idsDb.GetShikiUserIdsForChecking();
+		}
 
-		foreach (var dbUser in db.GetShikiUsersForChecking())
+		foreach (var userId in userIds)
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
 				break;
+			}
+
+			using var db = _dbContextFactory.CreateDbContext();
+			var dbUser = db.GetShikiUserForChecking(userId);
+			if (dbUser is null)
+			{
+				continue;
 			}
 
 			using var scope = logger.CheckingForUsersUpdatesScope(dbUser.Id);
