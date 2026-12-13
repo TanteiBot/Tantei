@@ -65,7 +65,7 @@ internal sealed class AniListUserFeaturesService(IAniListClient _client, ILogger
 		await db.SaveChangesAndThrowOnNoneAsync(CancellationToken.None);
 	}
 
-	protected override ValueTask DisableFeatureCleanupAsync(DatabaseContext db, AniListUser user, AniListUserFeatures featureToDisable)
+	protected override Task DisableFeatureCleanupAsync(DatabaseContext db, AniListUser user, AniListUserFeatures featureToDisable)
 	{
 		if (featureToDisable == AniListUserFeatures.Favourites)
 		{
@@ -73,6 +73,6 @@ internal sealed class AniListUserFeaturesService(IAniListClient _client, ILogger
 			  .Where(x => x.UserId == user.Id).ExecuteDelete();
 		}
 
-		return ValueTask.CompletedTask;
+		return Task.CompletedTask;
 	}
 }

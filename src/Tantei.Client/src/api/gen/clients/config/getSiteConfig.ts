@@ -5,10 +5,12 @@
 
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 import type { SiteConfigResponse } from "../../types/SiteConfigResponse";
 
 type GetSiteConfigResponses = {
   "200": SiteConfigResponse;
+  "500": ProblemDetails;
 };
 
 /**

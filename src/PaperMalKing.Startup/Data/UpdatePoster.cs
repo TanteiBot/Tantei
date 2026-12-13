@@ -3,15 +3,12 @@
 
 using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
-using Microsoft.IO;
 using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Data;
 
 internal sealed class UpdatePoster(ILogger<UpdatePoster> _logger, DiscordChannel _channel) : IDisposable
 {
-	private static readonly RecyclableMemoryStreamManager MemoryStreamManager = new();
-
 	private readonly SemaphoreSlim _semaphore = new(1, 1);
 
 	public Task PreparePostingUpdatesAsync() => this._semaphore.WaitAsync();
@@ -34,9 +31,7 @@ internal sealed class UpdatePoster(ILogger<UpdatePoster> _logger, DiscordChannel
 		{
 			foreach (var updateFile in update.Files)
 			{
-				var stream = MemoryStreamManager.GetStream();
-				stream.Write(updateFile.Content, 0, updateFile.Content.Length);
-				stream.Seek(0, SeekOrigin.Begin);
+				var stream = new ReadOnlyMemoryStream(updateFile.Content);
 				disposables.Add(stream);
 				dmb.AddFile(updateFile.Filename, stream);
 			}

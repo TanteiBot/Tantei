@@ -34,7 +34,8 @@ public static class ServiceCollectionExtensions
 		serviceCollection.AddSearch();
 		serviceCollection.AddSingleton<MalSearchService>();
 
-		serviceCollection.AddOptions<MalOptions>().BindConfiguration(Constants.Name).ValidateDataAnnotations().ValidateOnStart();
+		serviceCollection.AddOptions<MalOptions>().BindConfiguration(Constants.Name).ValidateOnStart();
+		serviceCollection.AddSingleton<IValidateOptions<MalOptions>, MalOptionsValidator>();
 		serviceCollection.AddSingleton(RateLimiterExtensions.ConfigurationLambda<MalOptions, IMyAnimeListClient>);
 
 		serviceCollection.AddHttpClient(Constants.UnOfficialApiHttpClientName, static client =>

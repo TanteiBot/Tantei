@@ -6,8 +6,14 @@ using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.AnimeLi
 
 namespace PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 
-public sealed class AnimeSearchResult : BaseSearchResult<AnimeMediaType, AnimeAiringStatus>
+public sealed class AnimeSearchResult : BaseSearchResult
 {
+	[JsonPropertyName("media_type")]
+	public required AnimeMediaType MediaType { get; init; }
+
+	[JsonPropertyName("status")]
+	public required AnimeAiringStatus Status { get; init; }
+
 	[JsonPropertyName("num_episodes")]
 	public required uint Episodes { get; init; }
 

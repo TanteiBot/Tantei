@@ -11,12 +11,10 @@ namespace PaperMalKing.MyAnimeList.UpdateProvider.Search;
 
 internal static class MalMediaCandidate
 {
-	public static SearchCandidate Create<TMediaType, TStatus>(
-		BaseSearchResult<TMediaType, TStatus> result,
-		TMediaType? mediaTypeFilter,
+	public static SearchCandidate Create(
+		BaseSearchResult result,
+		bool passesTypeFilter,
 		Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> buildEmbed)
-		where TMediaType : unmanaged, Enum
-		where TStatus : unmanaged, Enum
 	{
 		ArgumentNullException.ThrowIfNull(result);
 		ArgumentNullException.ThrowIfNull(buildEmbed);
@@ -35,8 +33,6 @@ internal static class MalMediaCandidate
 		matchTitles.Add((result.AlternativeTitles?.Japanese, MatchRank.Native));
 		matchTitles.Add((result.AlternativeTitles?.English, MatchRank.English));
 
-		var passesTypeFilter = !mediaTypeFilter.HasValue
-			|| EqualityComparer<TMediaType>.Default.Equals(result.MediaType, mediaTypeFilter.Value);
 		return new(
 			result.Id,
 			result.ListUserCount,
@@ -47,11 +43,13 @@ internal static class MalMediaCandidate
 			passesTypeFilter);
 	}
 
-	private static string DescribeOption<TMediaType, TStatus>(BaseSearchResult<TMediaType, TStatus> result)
-		where TMediaType : unmanaged, Enum
-		where TStatus : unmanaged, Enum
+	private static string DescribeOption(BaseSearchResult result)
 	{
-		var mediaType = result.MediaType.Humanize(LetterCasing.Sentence);
+		var mediaType = result switch
+		{
+			AnimeSearchResult anime => anime.MediaType.Humanize(LetterCasing.Sentence),
+			MangaSearchResult manga => manga.MediaType.Humanize(LetterCasing.Sentence),
+		};
 		var year = result.StartDate?.Year is { } startYear ? startYear.ToString(CultureInfo.InvariantCulture) : null;
 		var score = result.Mean is { } mean ? $"★ {mean.ToString("0.##", CultureInfo.InvariantCulture)}" : null;
 		var members = $"{SearchPresentation.AbbreviateCount(result.ListUserCount)} members";

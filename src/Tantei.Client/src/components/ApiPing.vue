@@ -28,7 +28,7 @@ const errorMessage = computed(() => {
     </template>
 
     <i18n-t keypath="apiPing.description" tag="p" class="text-muted mb-4" scope="global">
-      <template #endpoint><code>GET /api/ping</code></template>
+      <template #endpoint><code>GET /api/status/ping</code></template>
     </i18n-t>
 
     <div class="flex items-center gap-3">

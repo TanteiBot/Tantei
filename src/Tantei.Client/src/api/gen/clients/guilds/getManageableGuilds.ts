@@ -12,6 +12,7 @@ type GetManageableGuildsResponses = {
   "200": ManageableGuildResponse[];
   "401": ProblemDetails;
   "403": ProblemDetails;
+  "500": ProblemDetails;
 };
 
 /**

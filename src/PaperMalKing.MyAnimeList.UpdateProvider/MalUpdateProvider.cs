@@ -57,13 +57,24 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 			return;
 		}
 
-		using var db = _dbContextFactory.CreateDbContext();
+		IReadOnlyList<uint> userIds;
+		using (var idsDb = _dbContextFactory.CreateDbContext())
+		{
+			userIds = idsDb.GetMalUserIdsForChecking();
+		}
 
-		foreach (var dbUser in db.MalUsersForChecking)
+		foreach (var userId in userIds)
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
 				break;
+			}
+
+			using var db = _dbContextFactory.CreateDbContext();
+			var dbUser = db.GetMalUserForChecking(userId);
+			if (dbUser is null)
+			{
+				continue;
 			}
 
 			if (HasUserBeenInactiveRecently(dbUser))

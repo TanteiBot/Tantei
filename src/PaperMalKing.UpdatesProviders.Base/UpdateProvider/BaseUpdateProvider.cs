@@ -1,7 +1,6 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.Threading;
@@ -120,7 +119,6 @@ public abstract class BaseUpdateProvider : BackgroundService
 		}
 	}
 
-	[SuppressMessage("Major Code Smell", "S3971:\"GC.SuppressFinalize\" should not be called", Justification = "We call it in dispose method")]
 	public override void Dispose()
 	{
 		GC.SuppressFinalize(this);

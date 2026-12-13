@@ -18,7 +18,6 @@
     </PropertyGroup>
 
     <ItemGroup Condition="'$(IsTestSupportProject)' != 'true'">
-        <PackageReference Include="coverlet.collector" />
         <PackageReference Include="GitHubActionsTestLogger" />
         <PackageReference Include="Verify" />
         <PackageReference Include="Verify.TUnit" />
