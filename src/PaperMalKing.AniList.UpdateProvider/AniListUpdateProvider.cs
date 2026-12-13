@@ -42,12 +42,24 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			return;
 		}
 
-		using var db = _dbContextFactory.CreateDbContext();
-		foreach (var dbUser in db.GetAniListUsersForChecking())
+		IReadOnlyList<uint> userIds;
+		using (var idsDb = _dbContextFactory.CreateDbContext())
+		{
+			userIds = idsDb.GetAniListUserIdsForChecking();
+		}
+
+		foreach (var userId in userIds)
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
 				break;
+			}
+
+			using var db = _dbContextFactory.CreateDbContext();
+			var dbUser = db.GetAniListUserForChecking(userId);
+			if (dbUser is null)
+			{
+				continue;
 			}
 
 			using var scope = logger.CheckingForUsersUpdatesScope(dbUser.Id);
