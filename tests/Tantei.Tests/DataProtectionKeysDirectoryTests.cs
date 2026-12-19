@@ -16,29 +16,29 @@ public sealed class DataProtectionKeysDirectoryTests
 
 		var resolved = DataProtectionKeysDirectory.Resolve(configured: null, root.ConfigDirectory, root.DataDirectory);
 
-		await Assert.That(resolved).IsEqualTo(Path.Combine(root.DataDirectory, KeysDirectoryName));
+		await Assert.That(resolved).IsEqualTo(Path.Join(root.DataDirectory, KeysDirectoryName));
 		await Assert.That(Directory.Exists(resolved)).IsTrue();
-		await Assert.That(Directory.Exists(Path.Combine(root.ConfigDirectory, KeysDirectoryName))).IsFalse();
+		await Assert.That(Directory.Exists(Path.Join(root.ConfigDirectory, KeysDirectoryName))).IsFalse();
 	}
 
 	[Test]
 	public async Task ExistingLegacyConfigDirectoryIsKept()
 	{
 		using var root = new TempRoot();
-		var legacy = Directory.CreateDirectory(Path.Combine(root.ConfigDirectory, KeysDirectoryName)).FullName;
+		var legacy = Directory.CreateDirectory(Path.Join(root.ConfigDirectory, KeysDirectoryName)).FullName;
 
 		var resolved = DataProtectionKeysDirectory.Resolve(configured: null, root.ConfigDirectory, root.DataDirectory);
 
 		await Assert.That(resolved).IsEqualTo(legacy);
-		await Assert.That(Directory.Exists(Path.Combine(root.DataDirectory, KeysDirectoryName))).IsFalse();
+		await Assert.That(Directory.Exists(Path.Join(root.DataDirectory, KeysDirectoryName))).IsFalse();
 	}
 
 	[Test]
 	public async Task ConfiguredDirectoryWinsAndIsCreated()
 	{
 		using var root = new TempRoot();
-		Directory.CreateDirectory(Path.Combine(root.ConfigDirectory, KeysDirectoryName));
-		var configured = Path.Combine(root.Path, "custom-keys");
+		Directory.CreateDirectory(Path.Join(root.ConfigDirectory, KeysDirectoryName));
+		var configured = Path.Join(root.Path, "custom-keys");
 
 		var resolved = DataProtectionKeysDirectory.Resolve(configured, root.ConfigDirectory, root.DataDirectory);
 
@@ -51,8 +51,8 @@ public sealed class DataProtectionKeysDirectoryTests
 		public TempRoot()
 		{
 			this.Path = Directory.CreateTempSubdirectory("tantei-dp-").FullName;
-			this.ConfigDirectory = Directory.CreateDirectory(System.IO.Path.Combine(this.Path, "config")).FullName;
-			this.DataDirectory = Directory.CreateDirectory(System.IO.Path.Combine(this.Path, "data")).FullName;
+			this.ConfigDirectory = Directory.CreateDirectory(System.IO.Path.Join(this.Path, "config")).FullName;
+			this.DataDirectory = Directory.CreateDirectory(System.IO.Path.Join(this.Path, "data")).FullName;
 		}
 
 		public string Path { get; }

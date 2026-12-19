@@ -9,8 +9,8 @@ public static class DataProtectionKeysDirectory
 
 	public static string Resolve(string? configured, string configDirectory, string dataDirectory)
 	{
-		var legacy = Path.Combine(configDirectory, DirectoryName);
-		var keysDirectory = configured ?? (Directory.Exists(legacy) ? legacy : Path.Combine(dataDirectory, DirectoryName));
+		var legacy = Path.Join(configDirectory, DirectoryName);
+		var keysDirectory = configured ?? (Directory.Exists(legacy) ? legacy : Path.Join(dataDirectory, DirectoryName));
 		Directory.CreateDirectory(keysDirectory);
 		return keysDirectory;
 	}

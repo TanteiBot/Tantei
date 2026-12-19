@@ -20,7 +20,7 @@ foreach (var dir in (Span<string>)[Environment.GetEnvironmentVariable("TANTEI_CO
 {
 	foreach (var file in appsettingsFiles)
 	{
-		builder.Configuration.AddJsonFile(System.IO.Path.Combine(dir, file), optional: true);
+		builder.Configuration.AddJsonFile(System.IO.Path.Join(dir, file), optional: true);
 	}
 }
 #endif

@@ -65,10 +65,10 @@ public sealed class WebStaticAssetsTests
 		var root = Directory.CreateTempSubdirectory("tantei-static-assets-");
 		var webRoot = root.CreateSubdirectory("wwwroot");
 		webRoot.CreateSubdirectory("assets");
-		await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, ViteAssetPath), Script);
-		await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, IndexHtmlPath), IndexHtml);
+		await File.WriteAllTextAsync(Path.Join(webRoot.FullName, ViteAssetPath), Script);
+		await File.WriteAllTextAsync(Path.Join(webRoot.FullName, IndexHtmlPath), IndexHtml);
 
-		var manifestPath = Path.Combine(root.FullName, "Tantei.Tests.staticwebassets.endpoints.json");
+		var manifestPath = Path.Join(root.FullName, "Tantei.Tests.staticwebassets.endpoints.json");
 		var manifest = new JsonObject
 		{
 			["Version"] = 1,

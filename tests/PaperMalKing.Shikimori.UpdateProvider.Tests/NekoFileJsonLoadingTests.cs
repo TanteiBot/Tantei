@@ -17,7 +17,7 @@ public sealed class NekoFileJsonLoadingTests
 	[Test]
 	public async Task AddShikimoriLoadsAchievementsFromNekoFile()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"neko-{Guid.NewGuid():N}.json");
+		var path = Path.Join(Path.GetTempPath(), $"neko-{Guid.NewGuid():N}.json");
 		await File.WriteAllTextAsync(path, """
 			{"HumanNames":{"animelist":"Anime list"},
 			"Achievements":[{"neko_id":"animelist","level":2,"image":"/assets/achievements/animelist.png","border_color":"#123456",
