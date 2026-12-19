@@ -9,7 +9,6 @@ export type LicenseResponse = {
   identifier: string | null;
   text: string | null;
   /**
-   * @description
    * Format: `uri`
    */
   url: string | null;
