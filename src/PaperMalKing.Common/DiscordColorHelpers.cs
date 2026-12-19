@@ -28,14 +28,6 @@ public static class DiscordColorHelpers
 			return false;
 		}
 
-		foreach (var ch in span)
-		{
-			if (!char.IsAsciiHexDigit(ch))
-			{
-				return false;
-			}
-		}
-
 		if (!int.TryParse(span, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var rgb))
 		{
 			return false;

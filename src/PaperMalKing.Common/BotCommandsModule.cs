@@ -18,15 +18,15 @@ public abstract class BotCommandsModule(InteractionResponseState responseState) 
 			ctx.User.Username,
 			ctx.Guild?.Name ?? string.Empty);
 
-	protected async Task DeferAsync()
+	protected async Task DeferAsync(CancellationToken cancellationToken = default)
 	{
 		var flags = this.IsResponseVisibleOnlyForRequester ? MessageFlags.Ephemeral : (MessageFlags?)null;
-		await this.RespondAsync(InteractionCallback.DeferredMessage(flags));
+		await this.RespondAsync(InteractionCallback.DeferredMessage(flags), cancellationToken: cancellationToken);
 		responseState.MarkDeferred();
 	}
 
-	protected Task<RestMessage> EditResponseAsync(EmbedProperties embed)
+	protected Task<RestMessage> EditResponseAsync(EmbedProperties embed, CancellationToken cancellationToken = default)
 	{
-		return this.ModifyResponseAsync(options => options.Embeds = [embed]);
+		return this.ModifyResponseAsync(options => options.Embeds = [embed], cancellationToken: cancellationToken);
 	}
 }
