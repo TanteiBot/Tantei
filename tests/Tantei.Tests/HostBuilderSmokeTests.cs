@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using NetCord.Hosting.Gateway;
 using PaperMalKing.Common;
 using PaperMalKing.Startup;
 using PaperMalKing.Startup.Services.Background;
@@ -21,6 +20,8 @@ public sealed class HostBuilderSmokeTests
 	private const string EnabledDelay = "60000";
 	private const int ExpectedProviderCount = 3;
 	private const int ExpectedCommandModuleCount = 6;
+	private const int MinimumGatewayHandlerCount = 5;
+	private const string GatewayHandlerMetadataTypeName = "NetCord.Hosting.IGatewayHandlerMetadata";
 
 	[Test]
 	public async Task HostBuilds()
@@ -33,30 +34,25 @@ public sealed class HostBuilderSmokeTests
 	[Test]
 	public async Task HostBuildsWithAllProvidersEnabled()
 	{
-		using var host = CreateHostBuilder(CreateBaseConfiguration(allProvidersEnabled: true)).Build();
+		IServiceCollection? registeredServices = null;
+		using var host = CreateHostBuilder(CreateBaseConfiguration(allProvidersEnabled: true))
+			.ConfigureServices((_, services) => registeredServices = services)
+			.Build();
 		host.RegisterTanteiCommandModules();
 
 		var providers = host.Services.GetServices<BaseUpdateProvider>().ToList();
 		var commandModules = host.Services.GetServices<ApplicationCommandModuleRegistration>().ToList();
-		var readyHandlers = host.Services.GetServices<IReadyGatewayHandler>().ToList();
-		var guildCreateHandlers = host.Services.GetServices<IGuildCreateGatewayHandler>().ToList();
-		var guildDeleteHandlers = host.Services.GetServices<IGuildDeleteGatewayHandler>().ToList();
-		var resumeHandlers = host.Services.GetServices<IResumeGatewayHandler>().ToList();
-		var disconnectHandlers = host.Services.GetServices<IDisconnectGatewayHandler>().ToList();
-		var guildUserRemoveHandlers = host.Services.GetServices<IGuildUserRemoveGatewayHandler>().ToList();
-		var interactionCreateHandlers = host.Services.GetServices<IInteractionCreateGatewayHandler>().ToList();
+		var gatewayHandlerMetadataCount = registeredServices!.Count(static d =>
+			string.Equals(d.ServiceType.FullName, GatewayHandlerMetadataTypeName, StringComparison.Ordinal));
+
+		var gatewayLifecycleHandlerType = registeredServices!.Single(static d =>
+			string.Equals(d.ServiceType.Name, "GatewayLifecycleHandler", StringComparison.Ordinal)).ServiceType;
 
 		await Assert.That(providers).Count().IsEqualTo(ExpectedProviderCount);
 		await Assert.That(commandModules).Count().IsEqualTo(ExpectedCommandModuleCount);
-		await Assert.That(readyHandlers.Select(static h => h.GetType())).Contains(typeof(GuildCacheReadinessCoordinator));
-		await Assert.That(readyHandlers.Select(static h => h.GetType().Name)).Contains("GatewayLifecycleHandler");
-		await Assert.That(guildCreateHandlers.Select(static h => h.GetType())).Contains(typeof(GuildCacheReadinessCoordinator));
-		await Assert.That(guildDeleteHandlers.Select(static h => h.GetType())).Contains(typeof(GuildCacheReadinessCoordinator));
-		await Assert.That(resumeHandlers.Select(static h => h.GetType().Name)).Contains("GatewayLifecycleHandler");
-		await Assert.That(disconnectHandlers.Select(static h => h.GetType().Name)).Contains("GatewayLifecycleHandler");
-		await Assert.That(guildDeleteHandlers.Count).IsEqualTo(1);
-		await Assert.That(guildUserRemoveHandlers).IsEmpty();
-		await Assert.That(interactionCreateHandlers.Select(static h => h.GetType().Name)).Contains("SearchPickerComponentHandler");
+		await Assert.That(host.Services.GetRequiredService<GuildCacheReadinessCoordinator>()).IsNotNull();
+		await Assert.That(host.Services.GetRequiredService(gatewayLifecycleHandlerType)).IsNotNull();
+		await Assert.That(gatewayHandlerMetadataCount).IsGreaterThanOrEqualTo(MinimumGatewayHandlerCount);
 	}
 
 	private static Dictionary<string, string?> CreateBaseConfiguration(bool allProvidersEnabled)

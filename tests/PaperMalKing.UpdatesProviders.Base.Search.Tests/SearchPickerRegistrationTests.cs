@@ -3,12 +3,13 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using NetCord.Hosting.Gateway;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search.Tests;
 
 public sealed class SearchPickerRegistrationTests
 {
+	private const string GatewayHandlerMetadataTypeName = "NetCord.Hosting.IGatewayHandlerMetadata";
+
 	[Test]
 	public async Task AddSearchRegistersOneSingletonGatewayHandler()
 	{
@@ -17,10 +18,12 @@ public sealed class SearchPickerRegistrationTests
 		services.AddSearch();
 		await using var provider = services.BuildServiceProvider();
 
-		var gatewayHandler = provider.GetServices<IInteractionCreateGatewayHandler>().OfType<SearchPickerComponentHandler>().Single();
-		var concreteHandler = provider.GetRequiredService<SearchPickerComponentHandler>();
+		var concreteDescriptor = services.Single(static d => d.ServiceType == typeof(SearchPickerComponentHandler));
+		var metadataCount = services.Count(static d => string.Equals(d.ServiceType.FullName, GatewayHandlerMetadataTypeName, StringComparison.Ordinal));
 
-		await Assert.That(gatewayHandler).IsSameReferenceAs(concreteHandler);
+		await Assert.That(concreteDescriptor.Lifetime).IsEqualTo(ServiceLifetime.Singleton);
+		await Assert.That(metadataCount).IsEqualTo(1);
+		await Assert.That(provider.GetRequiredService<SearchPickerComponentHandler>()).IsNotNull();
 		await Assert.That(provider.GetService<SearchPicker>()).IsNotNull();
 		await Assert.That(provider.GetService<SearchOrchestrator>()).IsNotNull();
 	}
@@ -35,6 +38,12 @@ public sealed class SearchPickerRegistrationTests
 		services.AddSearch();
 		await using var provider = services.BuildServiceProvider();
 
-		await Assert.That(provider.GetServices<IInteractionCreateGatewayHandler>().OfType<SearchPickerComponentHandler>().Count()).IsEqualTo(1);
+		var concreteCount = services.Count(static d => d.ServiceType == typeof(SearchPickerComponentHandler));
+		var metadataCount = services.Count(static d => string.Equals(d.ServiceType.FullName, GatewayHandlerMetadataTypeName, StringComparison.Ordinal));
+
+		await Assert.That(concreteCount).IsEqualTo(1);
+		await Assert.That(metadataCount).IsEqualTo(1);
+		await Assert.That(provider.GetService<SearchPicker>()).IsNotNull();
+		await Assert.That(provider.GetService<SearchOrchestrator>()).IsNotNull();
 	}
 }

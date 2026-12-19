@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Diagnostics;
 using Microsoft.Extensions.Http.Logging;
@@ -126,14 +125,10 @@ public static class HostBuilderExtensions
 
 			services.AddScoped<InteractionResponseState>();
 			services.AddSingleton<GuildCacheReadinessCoordinator>();
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IReadyGatewayHandler, GuildCacheReadinessCoordinator>(static p => p.GetRequiredService<GuildCacheReadinessCoordinator>()));
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuildCreateGatewayHandler, GuildCacheReadinessCoordinator>(static p => p.GetRequiredService<GuildCacheReadinessCoordinator>()));
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuildDeleteGatewayHandler, GuildCacheReadinessCoordinator>(static p => p.GetRequiredService<GuildCacheReadinessCoordinator>()));
+			services.AddGatewayHandler<GuildCacheReadinessCoordinator>(static p => p.GetRequiredService<GuildCacheReadinessCoordinator>());
 
 			services.AddSingleton<GatewayLifecycleHandler>();
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IReadyGatewayHandler, GatewayLifecycleHandler>(static p => p.GetRequiredService<GatewayLifecycleHandler>()));
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IResumeGatewayHandler, GatewayLifecycleHandler>(static p => p.GetRequiredService<GatewayLifecycleHandler>()));
-			services.TryAddEnumerable(ServiceDescriptor.Singleton<IDisconnectGatewayHandler, GatewayLifecycleHandler>(static p => p.GetRequiredService<GatewayLifecycleHandler>()));
+			services.AddGatewayHandler<GatewayLifecycleHandler>(static p => p.GetRequiredService<GatewayLifecycleHandler>());
 
 			services.AddGatewayHandler<GuildDeleteHandler>();
 			services.AddGatewayHandler<GuildUserRemoveHandler>();
