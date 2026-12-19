@@ -2,68 +2,66 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.SlashCommands;
-using DSharpPlus.SlashCommands.Attributes;
 using Microsoft.Extensions.Hosting;
+using NetCord.Rest;
+using NetCord.Services.ApplicationCommands;
 using PaperMalKing.Common;
+using PaperMalKing.Common.Attributes;
 using PaperMalKing.Startup.Services;
 
 namespace PaperMalKing.Startup.Commands;
 
-/// <remarks>
-/// We don't use <see cref="BotCommandsModule"/> since most commands are immediately executed or dont provide any feedback.
-/// </remarks>
-[SlashCommandGroup("admin", "Commands for owner")]
-[SlashRequireOwner]
-[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-internal sealed class AdminCommands(IHostApplicationLifetime _lifetime,
-									UpdateProvidersConfigurationService _providersConfigurationService,
-									UserCleanupService _cleanupService,
-									GuildManagementService _guildManagementService) : ApplicationCommandModule
+[SlashCommand("admin", "Commands for owner", DefaultGuildPermissions = 0)]
+[RequireBotOwner]
+internal sealed class AdminCommands(
+	IHostApplicationLifetime _lifetime,
+	UpdateProvidersConfigurationService _providersConfigurationService,
+	UserCleanupService _cleanupService,
+	GuildManagementService _guildManagementService,
+	InteractionResponseState _responseState) : ApplicationCommandModule<ApplicationCommandContext>
 {
-	[SlashCommand("check", "Forcefully starts checking for updates in provider")]
-	public async Task ForceCheckCommand(InteractionContext context, [Option(nameof(name), "Update provider name")] string name)
+	[SubSlashCommand("check", "Forcefully starts checking for updates in provider")]
+	public async Task ForceCheckCommand([SlashCommandParameter(Name = "name", Description = "Update provider name")] string name)
 	{
 		name = name.Trim();
-		await context.CreateResponseAsync(InteractionResponseType.DeferredChannelMessageWithSource);
+		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
+		_responseState.MarkDeferred();
 
 		if (!_providersConfigurationService.Providers.TryGetValue(name, out var baseUpdateProvider))
 		{
 			baseUpdateProvider = _providersConfigurationService.Providers.Values.FirstOrDefault(p => string.Equals(p.Name.Where(char.IsUpper).ToString(), name, StringComparison.Ordinal));
 		}
 
-		if (baseUpdateProvider != null)
-		{
-			baseUpdateProvider.StartOrRestartAfter(TimeSpan.Zero);
-			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed("Success"));
-		}
-		else
-		{
-			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("Haven't found such update provider"));
-		}
+		var embed = baseUpdateProvider is not null
+			? EmbedTemplate.SuccessEmbed("Success")
+			: EmbedTemplate.ErrorEmbed("Haven't found such update provider");
+
+		baseUpdateProvider?.StartOrRestartAfter(TimeSpan.Zero);
+		await this.ModifyResponseAsync(options => options.Embeds = [embed], cancellationToken: _lifetime.ApplicationStopping);
 	}
 
-	[SlashCommand("restart", "Exits bot")]
-	public async Task StopBotCommand(InteractionContext context)
+	[SubSlashCommand("restart", "Exits bot")]
+	public async Task StopBotCommand()
 	{
-		await context.CreateResponseAsync("Exiting");
+		await this.RespondAsync(InteractionCallback.Message("Exiting"), cancellationToken: _lifetime.ApplicationStopping);
 		_lifetime.StopApplication();
 	}
 
-	[SlashCommand("cleanup", "Remove users not linked to any guilds")]
-	public async Task CleanupCommand(InteractionContext context)
+	[SubSlashCommand("cleanup", "Remove users not linked to any guilds")]
+	public async Task CleanupCommand()
 	{
-		await context.CreateResponseAsync(InteractionResponseType.DeferredChannelMessageWithSource);
+		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
+		_responseState.MarkDeferred();
 		await _cleanupService.ExecuteCleanupAsync();
-		await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed("Cleanup complete"));
+		await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.SuccessEmbed("Cleanup complete")], cancellationToken: _lifetime.ApplicationStopping);
 	}
 
-	[SlashCommand("forceToLeave", "Forces bot to leave from guild")]
-	public async Task ForceToLeave(InteractionContext context, [Option(nameof(guildId), "Id of guild to leave from")] string guildId)
+	[SubSlashCommand("force-to-leave", "Forces bot to leave from guild")]
+	public async Task ForceToLeave([SlashCommandParameter(Name = "guild-id", Description = "Id of guild to leave from")] string guildId)
 	{
-		await context.CreateResponseAsync(InteractionResponseType.DeferredChannelMessageWithSource);
+		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
+		_responseState.MarkDeferred();
 		await _guildManagementService.RemoveGuildAsync(ulong.Parse(guildId, CultureInfo.InvariantCulture));
-		await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed($"Left guild {guildId}"));
+		await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.SuccessEmbed($"Left guild {guildId}")], cancellationToken: _lifetime.ApplicationStopping);
 	}
 }

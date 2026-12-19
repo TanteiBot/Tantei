@@ -1,28 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus;
-using DSharpPlus.Entities;
-using DSharpPlus.EventArgs;
+using NetCord;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
-internal sealed class DiscordPickerInteraction(ComponentInteractionCreateEventArgs eventArgs) : IPickerInteraction
+internal sealed class DiscordPickerInteraction(MessageComponentInteraction interaction) : IPickerInteraction
 {
-	private readonly ComponentInteractionCreateEventArgs _eventArgs = eventArgs;
 	private bool _hasAcknowledged;
 
-	public string CustomId => this._eventArgs.Id;
+	public string CustomId => interaction.Data.CustomId;
 
-	public IReadOnlyList<string> Values => this._eventArgs.Values;
+	public IReadOnlyList<string> Values => (interaction as StringMenuInteraction)?.Data.SelectedValues ?? [];
 
-	public ulong DiscordUserId => this._eventArgs.User.Id;
+	public ulong DiscordUserId => interaction.User.Id;
 
-	public string DiscordDisplayName => this._eventArgs.User is DiscordMember member ? member.DisplayName : this._eventArgs.User.Username;
+	public string DiscordDisplayName => (interaction.User as GuildUser)?.Nickname ?? interaction.User.GlobalName ?? interaction.User.Username;
 
-	public ulong? GuildId => this._eventArgs.Guild?.Id;
+	public ulong? GuildId => interaction.GuildId;
 
-	public ulong? ChannelId => this._eventArgs.Channel?.Id;
+	public ulong? ChannelId => interaction.Channel.Id;
 
 	public Task ApplyOutcomeAsync(PickerInteractionOutcome outcome, CancellationToken cancellationToken = default)
 	{
@@ -36,7 +34,7 @@ internal sealed class DiscordPickerInteraction(ComponentInteractionCreateEventAr
 		{
 			if (!this._hasAcknowledged)
 			{
-				await this._eventArgs.Interaction.CreateResponseAsync(InteractionResponseType.DeferredMessageUpdate).ConfigureAwait(false);
+				await interaction.SendResponseAsync(InteractionCallback.DeferredModifyMessage, cancellationToken: cancellationToken).ConfigureAwait(false);
 				this._hasAcknowledged = true;
 			}
 
@@ -45,15 +43,13 @@ internal sealed class DiscordPickerInteraction(ComponentInteractionCreateEventAr
 
 		if (!this._hasAcknowledged)
 		{
-			await this._eventArgs.Interaction.CreateResponseAsync(
-				InteractionResponseType.UpdateMessage,
-				outcome.Replacement.ToInteractionResponseBuilder()).ConfigureAwait(false);
+			await interaction.SendResponseAsync(
+				InteractionCallback.ModifyMessage(outcome.Replacement.ApplyTo),
+				cancellationToken: cancellationToken).ConfigureAwait(false);
 			this._hasAcknowledged = true;
 			return;
 		}
 
-		await this._eventArgs.Interaction.EditOriginalResponseAsync(outcome.Replacement.ToWebhookBuilder())
-			.WaitAsync(cancellationToken)
-			.ConfigureAwait(false);
+		await interaction.ModifyResponseAsync(outcome.Replacement.ApplyTo, cancellationToken: cancellationToken).ConfigureAwait(false);
 	}
 }

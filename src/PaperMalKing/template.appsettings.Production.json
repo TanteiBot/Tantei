@@ -1,4 +1,11 @@
 {
+  "Serilog": {
+    "MinimumLevel": {
+      "Override": {
+        "NetCord": "Information"
+      }
+    }
+  },
   "Otlp": {
     "IsEnabled": true,
     "IngestionUrl": "",

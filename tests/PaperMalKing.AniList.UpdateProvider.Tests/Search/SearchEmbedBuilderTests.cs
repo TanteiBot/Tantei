@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetCord.Rest;
 using PaperMalKing.AniList.UpdateProvider.Search;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
@@ -40,13 +40,13 @@ public sealed class SearchEmbedBuilderTests
 
 		await Assert.That(embed.Title).StartsWith(MonsterTitle);
 		await Assert.That(embed.Url).IsEqualTo(MediaUrl);
-		await Assert.That(embed.ImageUrl).IsEqualTo(Banner);
+		await Assert.That(embed.Image?.Url).IsEqualTo(Banner);
 		await Assert.That(embed.Thumbnail).IsNull();
-		await Assert.That(embed.Color.Value).IsEqualTo(AniListBlueValue);
-		await Assert.That(embed.Author.Name).IsEqualTo("Requested by nodan");
+		await Assert.That(embed.Color.RawValue).IsEqualTo(AniListBlueValue);
+		await Assert.That(embed.Author!.Name).IsEqualTo("Requested by nodan");
 		await Assert.That(embed.Author.IconUrl).IsEqualTo(AvatarUrl);
-		await Assert.That(embed.Footer.Text).IsEqualTo("AniList");
-		await Assert.That(embed.Fields.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
+		await Assert.That(embed.Footer!.Text).IsEqualTo("AniList");
+		await Assert.That(embed.Fields!.Select(static field => (field.Name!, field.Value!, field.Inline))).IsEquivalentTo(
 			[
 				("Total", "12 ep.", true),
 				("Popularity", "1.4M", true),
@@ -63,9 +63,9 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = SearchEmbedBuilder.Build(media, RichFeatures, TitleLanguage.Romaji, RequesterDisplayName, AvatarUrl);
 
-		var popularity = embed.Fields.Single(static field => string.Equals(field.Name, "Popularity", StringComparison.Ordinal));
+		var popularity = embed.Fields!.Single(static field => string.Equals(field.Name, "Popularity", StringComparison.Ordinal));
 		await Assert.That(popularity.Value).IsEqualTo("1.4M");
-		await Assert.That(embed.Fields.Select(static field => field.Name)).DoesNotContain("Members");
+		await Assert.That(embed.Fields!.Select(static field => field.Name)).DoesNotContain("Members");
 	}
 
 	[Test]
@@ -75,7 +75,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = SearchEmbedBuilder.Build(media, RichFeatures, TitleLanguage.Romaji, RequesterDisplayName, AvatarUrl);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(fieldNames).DoesNotContain("Score");
 		await Assert.That(fieldNames).DoesNotContain("Season");
 		await Assert.That(fieldNames).DoesNotContain("Genres");
@@ -93,7 +93,7 @@ public sealed class SearchEmbedBuilderTests
 			RequesterDisplayName,
 			AvatarUrl);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(fieldNames).DoesNotContain("Tags");
 		await Assert.That(fieldNames).DoesNotContain("Description");
 	}
@@ -106,7 +106,7 @@ public sealed class SearchEmbedBuilderTests
 		var embed = SearchEmbedBuilder.Build(media, RichFeatures, TitleLanguage.Romaji, RequesterDisplayName, AvatarUrl);
 
 		await Assert.That(embed.Thumbnail).IsNull();
-		await Assert.That(embed.ImageUrl).IsEqualTo(Banner);
+		await Assert.That(embed.Image?.Url).IsEqualTo(Banner);
 	}
 
 	[Test]
@@ -122,11 +122,11 @@ public sealed class SearchEmbedBuilderTests
 		};
 		const AniListUserFeatures features = AniListUserFeatures.Tags | AniListUserFeatures.Description;
 
-		var full = new DiscordEmbedBuilder().EnrichWithMediaInfo(media, user: null, features);
-		var textOnly = new DiscordEmbedBuilder().EnrichWithTextInfo(media, features);
+		var full = new EmbedProperties().EnrichWithMediaInfo(media, user: null, features);
+		var textOnly = new EmbedProperties().EnrichWithTextInfo(media, features);
 
-		await Assert.That(full.Fields.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
-			textOnly.Fields.Select(static field => (field.Name, field.Value, field.Inline)),
+		await Assert.That(full.Fields!.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
+			textOnly.Fields!.Select(static field => (field.Name, field.Value, field.Inline)),
 			CollectionOrdering.Matching);
 	}
 
@@ -155,11 +155,11 @@ public sealed class SearchEmbedBuilderTests
 		};
 		const AniListUserFeatures features = AniListUserFeatures.Seyu;
 
-		var fromSearch = new DiscordEmbedBuilder().AddSeyu(searchMedia.Seyu.Nodes, TitleLanguage.Romaji, features);
-		var fromFeed = new DiscordEmbedBuilder().AddSeyu(feedMedia.Characters.Nodes, TitleLanguage.Romaji, features);
+		var fromSearch = new EmbedProperties().AddSeyu(searchMedia.Seyu.Nodes, TitleLanguage.Romaji, features);
+		var fromFeed = new EmbedProperties().AddSeyu(feedMedia.Characters.Nodes, TitleLanguage.Romaji, features);
 
-		await Assert.That(fromSearch.Fields.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
-			fromFeed.Fields.Select(static field => (field.Name, field.Value, field.Inline)),
+		await Assert.That(fromSearch.Fields!.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
+			fromFeed.Fields!.Select(static field => (field.Name, field.Value, field.Inline)),
 			CollectionOrdering.Matching);
 	}
 
@@ -179,7 +179,7 @@ public sealed class SearchEmbedBuilderTests
 			NullLogger.Instance,
 			CancellationToken.None);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(client.SeyuIds).IsEquivalentTo([1U]);
 		await Assert.That(fieldNames).Contains("Tags");
 		await Assert.That(fieldNames).Contains("Description");
@@ -188,7 +188,7 @@ public sealed class SearchEmbedBuilderTests
 		await Assert.That(fieldNames).DoesNotContain("Studio");
 		await Assert.That(fieldNames).DoesNotContain("Mangaka");
 		await Assert.That(fieldNames).DoesNotContain("Director");
-		await Assert.That(embed.Fields.Single(static field => string.Equals(field.Name, "Seyu", StringComparison.Ordinal)).Value).Contains("Hidenobu Kiuchi");
+		await Assert.That(embed.Fields!.Single(static field => string.Equals(field.Name, "Seyu", StringComparison.Ordinal)).Value).Contains("Hidenobu Kiuchi");
 	}
 
 	[Test]
@@ -209,7 +209,7 @@ public sealed class SearchEmbedBuilderTests
 
 		await Assert.That(client.SeyuIds).IsEquivalentTo([1U]);
 		await Assert.That(embed.Title).StartsWith(MonsterTitle);
-		await Assert.That(embed.Fields.Select(static field => field.Name)).DoesNotContain("Seyu");
+		await Assert.That(embed.Fields!.Select(static field => field.Name)).DoesNotContain("Seyu");
 	}
 
 	[Test]
@@ -235,7 +235,7 @@ public sealed class SearchEmbedBuilderTests
 			CancellationToken.None);
 
 		await Assert.That(client.SeyuIds).IsEmpty();
-		await Assert.That(embed.Fields.Select(static field => field.Name)).DoesNotContain("Seyu");
+		await Assert.That(embed.Fields!.Select(static field => field.Name)).DoesNotContain("Seyu");
 	}
 
 	private static SearchMedia SeyuDetail(string voiceActorName) => new()

@@ -50,15 +50,15 @@ public sealed class SearchEmbedBuilderTests
 		await Assert.That(embed.Title).IsEqualTo(MonsterTitle);
 		await Assert.That(embed.Url).IsEqualTo("https://myanimelist.net/anime/19");
 		await Assert.That(embed.Description).IsEqualTo("Inspector Kenzou Tenma searches for the truth.");
-		await Assert.That(embed.Thumbnail.Url).IsEqualTo("https://cdn.myanimelist.net/large.jpg");
-		await Assert.That(embed.Color.Value).IsEqualTo(MalBlueValue);
-		await Assert.That(embed.Author.Name).IsEqualTo("Requested by nodan");
+		await Assert.That(embed.Thumbnail!.Url).IsEqualTo("https://cdn.myanimelist.net/large.jpg");
+		await Assert.That(embed.Color.RawValue).IsEqualTo(MalBlueValue);
+		await Assert.That(embed.Author!.Name).IsEqualTo("Requested by nodan");
 		await Assert.That(embed.Author.IconUrl).IsEqualTo(AvatarUrl);
 		await Assert.That(embed.Author.Url).IsNull();
-		await Assert.That(embed.Footer.Text).IsEqualTo("MyAnimeList");
+		await Assert.That(embed.Footer!.Text).IsEqualTo("MyAnimeList");
 		await Assert.That(embed.Footer.IconUrl).IsEqualTo("https://cdn.myanimelist.net/images/MalAppIcon_180px.png");
 		await Assert.That(embed.Timestamp).IsNull();
-		await Assert.That(embed.Fields.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
+		await Assert.That(embed.Fields!.Select(static field => (field.Name!, field.Value!, field.Inline))).IsEquivalentTo(
 			[
 				("Type", "TV", true),
 				("Status", "Finished airing", true),
@@ -88,8 +88,8 @@ public sealed class SearchEmbedBuilderTests
 		var embed = MalMediaEmbeds.Build(result, MalUserFeatures.SearchDefault, DisplayName, AvatarUrl);
 
 		await Assert.That(embed.Url).IsEqualTo("https://myanimelist.net/manga/2");
-		await Assert.That(embed.Thumbnail.Url).IsEqualTo(MediumPosterUrl);
-		await Assert.That(embed.Fields.Select(static field => (field.Name, field.Value, field.Inline))).IsEquivalentTo(
+		await Assert.That(embed.Thumbnail!.Url).IsEqualTo(MediumPosterUrl);
+		await Assert.That(embed.Fields!.Select(static field => (field.Name!, field.Value!, field.Inline))).IsEquivalentTo(
 			[
 				("Type", "Manga", true),
 				("Status", "Currently publishing", true),
@@ -119,7 +119,7 @@ public sealed class SearchEmbedBuilderTests
 			synopsis: null);
 
 		var embed = MalMediaEmbeds.Build(result, MalUserFeatures.SearchDefault, DisplayName, AvatarUrl);
-		var total = embed.Fields.SingleOrDefault(static field => string.Equals(field.Name, "Total", StringComparison.Ordinal))?.Value;
+		var total = embed.Fields!.SingleOrDefault(static field => string.Equals(field.Name, "Total", StringComparison.Ordinal))?.Value;
 
 		await Assert.That(total).IsEqualTo(expected);
 	}
@@ -131,7 +131,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = MalMediaEmbeds.Build(Anime(picture: picture), MalUserFeatures.SearchDefault, DisplayName, AvatarUrl);
 
-		await Assert.That(embed.Thumbnail.Url).IsEqualTo(MediumPosterUrl);
+		await Assert.That(embed.Thumbnail!.Url).IsEqualTo(MediumPosterUrl);
 	}
 
 	[Test]
@@ -154,9 +154,9 @@ public sealed class SearchEmbedBuilderTests
 
 		await Assert.That(embed.Description).IsNull();
 		await Assert.That(embed.Thumbnail).IsNull();
-		await Assert.That(embed.Author.IconUrl).IsNull();
-		await Assert.That(embed.Fields.Select(static field => field.Name)).IsEquivalentTo([MembersField,]);
-		await Assert.That(embed.Fields[0].Value).IsEqualTo("0");
+		await Assert.That(embed.Author!.IconUrl).IsNull();
+		await Assert.That(embed.Fields!.Select(static field => field.Name!)).IsEquivalentTo([MembersField,]);
+		await Assert.That(embed.Fields!.ElementAt(0).Value).IsEqualTo("0");
 	}
 
 	[Test]
@@ -197,7 +197,7 @@ public sealed class SearchEmbedBuilderTests
 		var genres = Enumerable.Range(1, 8).Select(static number => string.Create(CultureInfo.InvariantCulture, $"Genre {number}")).ToArray();
 
 		var embed = MalMediaEmbeds.Build(Anime(genres: genres), MalUserFeatures.SearchDefault, DisplayName, AvatarUrl);
-		var genresField = embed.Fields[^1];
+		var genresField = embed.Fields!.Last();
 
 		await Assert.That(genresField.Name).IsEqualTo("Genres");
 		await Assert.That(genresField.Value).IsEqualTo("Genre 1, Genre 2, Genre 3, Genre 4, Genre 5, Genre 6, Genre 7");
@@ -211,8 +211,8 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = MalMediaEmbeds.Build(Anime(genres: genres), MalUserFeatures.SearchDefault, new string('n', 300), AvatarUrl);
 
-		await Assert.That(embed.Fields[^1].Value.Length).IsLessThanOrEqualTo(FieldValueLimit);
-		await Assert.That(embed.Author.Name.Length).IsLessThanOrEqualTo(AuthorNameLimit);
+		await Assert.That(embed.Fields!.Last().Value!.Length).IsLessThanOrEqualTo(FieldValueLimit);
+		await Assert.That(embed.Author!.Name!.Length).IsLessThanOrEqualTo(AuthorNameLimit);
 	}
 
 	[Test]
@@ -227,7 +227,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = await MalMediaEmbeds.BuildAsync(result, MalUserFeatures.SearchDefault, enrichment, DisplayName, AvatarUrl, CancellationToken.None);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(enrichment.AnimeDetailsCalls.Select(static call => call.Id)).IsEquivalentTo([(long)MonsterId]);
 		await Assert.That(enrichment.AnimeSeiyuCalls.Select(static call => call.Id)).IsEquivalentTo([(long)MonsterId]);
 		await Assert.That(fieldNames).Contains(StudiosField);
@@ -244,7 +244,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = await MalMediaEmbeds.BuildAsync(result, MalUserFeatures.SearchDefault, enrichment, DisplayName, AvatarUrl, CancellationToken.None);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(fieldNames).Contains(StudiosField);
 		await Assert.That(fieldNames).Contains(MembersField);
 		await Assert.That(fieldNames).DoesNotContain(ThemesField);
@@ -273,7 +273,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = await MalMediaEmbeds.BuildAsync(result, MalUserFeatures.SearchDefault, enrichment, DisplayName, AvatarUrl, CancellationToken.None);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = embed.Fields!.Select(static field => field.Name).ToArray();
 		await Assert.That(enrichment.MangaDetailsCalls.Select(static call => call.Id)).IsEquivalentTo([(long)BerserkId]);
 		await Assert.That(enrichment.AnimeSeiyuCalls).IsEmpty();
 		await Assert.That(fieldNames).Contains("Authors");

@@ -4,9 +4,9 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models.MyAnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions;
@@ -17,6 +17,7 @@ using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.Base;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 using PaperMalKing.UpdatesProviders.Base.Search;
+using User = PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.User;
 
 namespace PaperMalKing.MyAnimeList.UpdateProvider;
 
@@ -27,25 +28,27 @@ internal static class MalMediaEmbeds
 	private const int DescriptionTextLimit = 500;
 	private const int TitleLimit = 256;
 
-	private static readonly DiscordEmbedBuilder.EmbedFooter MalUpdateFooter = new()
+	private static readonly Color NotQuiteBlack = new(0x23272A);
+
+	private static readonly EmbedFooterProperties MalUpdateFooter = new()
 	{
 		IconUrl = Constants.FavIcon,
 		Text = Constants.Name,
 	};
 
-	private static readonly DiscordColor[] Colors =
+	private static readonly Color[] Colors =
 	[
-		DiscordColor.NotQuiteBlack, Constants.MalGreen, Constants.MalBlue, Constants.MalYellow, Constants.MalRed, Constants.MalGrey,
+		NotQuiteBlack, Constants.MalGreen, Constants.MalBlue, Constants.MalYellow, Constants.MalRed, Constants.MalGrey,
 	];
 
-	public static DiscordEmbedBuilder WithMalUpdateProviderFooter(this DiscordEmbedBuilder builder)
+	public static EmbedProperties WithMalUpdateProviderFooter(this EmbedProperties builder)
 	{
 		builder.Footer = MalUpdateFooter;
 		return builder;
 	}
 
 	[SuppressMessage("Major Code Smell", "S103:Lines should not be too long", Justification = "Ok here")]
-	public static async Task<DiscordEmbedBuilder> ToDiscordEmbedBuilderAsync<TLe, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>(
+	public static async Task<EmbedProperties> ToDiscordEmbedBuilderAsync<TLe, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>(
 		this TLe listEntry, User user, IMyAnimeListEnrichment enrichment, MalUser dbUser, CancellationToken cancellationToken)
 		where TLe : BaseListEntry<TNode, TStatus, TMediaType, TNodeStatus, TListStatus>
 		where TNode : BaseListEntryNode<TMediaType, TNodeStatus>
@@ -69,7 +72,7 @@ internal static class MalMediaEmbeds
 				: $"{title} ({mediaType})";
 
 		var features = dbUser.Features;
-		var eb = new DiscordEmbedBuilder().WithAuthor(user.Username, user.ProfileUrl, user.AvatarUrl).WithTimestamp(listEntry.Status.UpdatedAt);
+		var eb = new EmbedProperties().WithAuthor(new EmbedAuthorProperties { Name = user.Username, Url = user.ProfileUrl, IconUrl = user.AvatarUrl }).WithTimestamp(listEntry.Status.UpdatedAt);
 		AddThumbnail(eb, listEntry.Node.Picture);
 		if (listEntry.Status.Score != 0)
 		{
@@ -138,7 +141,7 @@ internal static class MalMediaEmbeds
 		}
 		else
 		{
-			eb.Description = Formatter.MaskedUrl(title, new(listEntry.Node.Url));
+			eb.Description = DiscordHelpers.MaskedUrl(title, listEntry.Node.Url);
 		}
 
 		var mediaInfo = features.HasAnyFlag(MalUserFeatures.Demographic, MalUserFeatures.Themes)
@@ -252,7 +255,7 @@ internal static class MalMediaEmbeds
 		return eb;
 	}
 
-	public static Task<DiscordEmbedBuilder> BuildAsync(
+	public static Task<EmbedProperties> BuildAsync(
 		BaseSearchResult result,
 		MalUserFeatures features,
 		IMyAnimeListEnrichment enrichment,
@@ -265,7 +268,7 @@ internal static class MalMediaEmbeds
 		return BuildCoreAsync(result, features, enrichment, requesterDisplayName, avatarUrl, cancellationToken);
 	}
 
-	private static async Task<DiscordEmbedBuilder> BuildCoreAsync(
+	private static async Task<EmbedProperties> BuildCoreAsync(
 		BaseSearchResult result,
 		MalUserFeatures features,
 		IMyAnimeListEnrichment enrichment,
@@ -294,7 +297,7 @@ internal static class MalMediaEmbeds
 		return builder;
 	}
 
-	public static DiscordEmbedBuilder Build(
+	public static EmbedProperties Build(
 		BaseSearchResult result,
 		MalUserFeatures features,
 		string requesterDisplayName,
@@ -334,17 +337,17 @@ internal static class MalMediaEmbeds
 		};
 	}
 
-	internal static void AddStatus(DiscordEmbedBuilder eb, BaseSearchResult? result, MalUserFeatures features)
+	internal static void AddStatus(EmbedProperties eb, BaseSearchResult? result, MalUserFeatures features)
 	{
 		eb.AddFieldIfPresent("Status", StatusOf(result, features), inline: true);
 	}
 
-	internal static void AddScore(DiscordEmbedBuilder eb, BaseSearchResult? result)
+	internal static void AddScore(EmbedProperties eb, BaseSearchResult? result)
 	{
 		eb.AddFieldIfPresent("Community score", result?.Mean?.ToString("0.##", CultureInfo.InvariantCulture), inline: true);
 	}
 
-	internal static void AddTotal(DiscordEmbedBuilder eb, BaseSearchResult? result)
+	internal static void AddTotal(EmbedProperties eb, BaseSearchResult? result)
 	{
 		var total = result switch
 		{
@@ -372,15 +375,15 @@ internal static class MalMediaEmbeds
 		return totals.Count == 0 ? null : string.Join(", ", totals);
 	}
 
-	private static DiscordEmbedBuilder Build(
+	private static EmbedProperties Build(
 		BaseSearchResult result,
 		SearchMediaDetails details,
 		MalUserFeatures features,
 		string requesterDisplayName,
 		string? avatarUrl)
 	{
-		var mediaUrl = new Uri($"https://myanimelist.net/{details.MediaPath}/{result.Id.ToString(CultureInfo.InvariantCulture)}");
-		var builder = new DiscordEmbedBuilder()
+		var mediaUrl = $"https://myanimelist.net/{details.MediaPath}/{result.Id.ToString(CultureInfo.InvariantCulture)}";
+		var builder = new EmbedProperties()
 			.WithColor(Constants.MalBlue)
 			.WithMalUpdateProviderFooter();
 		builder.WithRequestedByAuthor(requesterDisplayName, avatarUrl);
@@ -399,7 +402,7 @@ internal static class MalMediaEmbeds
 		}
 		else
 		{
-			var linkedTitle = Formatter.MaskedUrl(result.PrimaryTitle, mediaUrl);
+			var linkedTitle = DiscordHelpers.MaskedUrl(result.PrimaryTitle, mediaUrl);
 			if (linkedTitle.Length > EmbedDescriptionLimit)
 			{
 				throw new ArgumentException("The linked Primary Title exceeds Discord's description limit.", nameof(result));
@@ -424,9 +427,9 @@ internal static class MalMediaEmbeds
 		return builder;
 	}
 
-	internal static void AddThumbnail(DiscordEmbedBuilder eb, string? imageUrl) => AddThumbnail(eb, picture: null, imageUrl);
+	internal static void AddThumbnail(EmbedProperties eb, string? imageUrl) => AddThumbnail(eb, picture: null, imageUrl);
 
-	internal static void AddThumbnail(DiscordEmbedBuilder eb, Picture? picture, string? fallbackUrl = null)
+	internal static void AddThumbnail(EmbedProperties eb, Picture? picture, string? fallbackUrl = null)
 	{
 		var thumbnailUrl = FirstValidUrl(picture?.Large, picture?.Medium, fallbackUrl);
 		if (thumbnailUrl is not null)
@@ -435,7 +438,7 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	internal static void AddDescription(DiscordEmbedBuilder eb, string fieldName, string? description, MalUserFeatures features)
+	internal static void AddDescription(EmbedProperties eb, string fieldName, string? description, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Synopsis) || string.IsNullOrWhiteSpace(description))
 		{
@@ -449,7 +452,7 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	internal static void AddGenres(DiscordEmbedBuilder eb, IReadOnlyList<Genre>? genres, MalUserFeatures features)
+	internal static void AddGenres(EmbedProperties eb, IReadOnlyList<Genre>? genres, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Genres) || genres is not { Count: > 0 })
 		{
@@ -464,21 +467,21 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	internal static void AddStudios(DiscordEmbedBuilder eb, IReadOnlyList<Studio>? studios, MalUserFeatures features)
+	internal static void AddStudios(EmbedProperties eb, IReadOnlyList<Studio>? studios, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Studio) || studios is not { Count: > 0 })
 		{
 			return;
 		}
 
-		var value = studios.Take(3).Select(static s => Formatter.MaskedUrl(s.Name, new Uri(s.Url))).JoinToString();
+		var value = studios.Take(3).Select(static s => DiscordHelpers.MaskedUrl(s.Name, s.Url)).JoinToString();
 		if (!string.IsNullOrWhiteSpace(value))
 		{
 			AddAsFieldOrTruncateToDescription(eb, "Studios", value);
 		}
 	}
 
-	internal static void AddAuthors(DiscordEmbedBuilder eb, IReadOnlyList<Author>? authors, MalUserFeatures features)
+	internal static void AddAuthors(EmbedProperties eb, IReadOnlyList<Author>? authors, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Mangakas) || authors is not { Count: > 0 })
 		{
@@ -490,7 +493,7 @@ internal static class MalMediaEmbeds
 			var person = author.Person;
 			var name = $"{(!string.IsNullOrWhiteSpace(person.LastName) ? $"{person.LastName}, {person.FirstName}" : person.FirstName)} ({author.Role})";
 
-			return Formatter.MaskedUrl(name, new Uri(person.Url));
+			return DiscordHelpers.MaskedUrl(name, person.Url);
 		}).JoinToString();
 		if (!string.IsNullOrWhiteSpace(value))
 		{
@@ -498,21 +501,21 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	internal static void AddSeiyu(DiscordEmbedBuilder eb, IReadOnlyList<SeyuInfo> seiyu, MalUserFeatures features)
+	internal static void AddSeiyu(EmbedProperties eb, IReadOnlyList<SeyuInfo> seiyu, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Seiyu) || seiyu is not { Count: > 0 })
 		{
 			return;
 		}
 
-		var value = seiyu.Take(7).Select(static info => Formatter.MaskedUrl(info.Name, new Uri(info.Url))).JoinToString();
+		var value = seiyu.Take(7).Select(static info => DiscordHelpers.MaskedUrl(info.Name, info.Url)).JoinToString();
 		if (!string.IsNullOrWhiteSpace(value))
 		{
 			AddAsFieldOrTruncateToDescription(eb, "Seiyu", value);
 		}
 	}
 
-	internal static void AddThemes(DiscordEmbedBuilder eb, MediaInfo mediaInfo, MalUserFeatures features)
+	internal static void AddThemes(EmbedProperties eb, MediaInfo mediaInfo, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Themes) || mediaInfo.Themes is [])
 		{
@@ -526,7 +529,7 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	internal static void AddDemographic(DiscordEmbedBuilder eb, MediaInfo mediaInfo, MalUserFeatures features)
+	internal static void AddDemographic(EmbedProperties eb, MediaInfo mediaInfo, MalUserFeatures features)
 	{
 		if (!features.HasFlag(MalUserFeatures.Demographic) || mediaInfo.Demographic is [])
 		{
@@ -540,7 +543,7 @@ internal static class MalMediaEmbeds
 		}
 	}
 
-	private static void AddAsFieldOrTruncateToDescription(DiscordEmbedBuilder eb, string fieldName, string fieldValue, bool inline = true)
+	private static void AddAsFieldOrTruncateToDescription(EmbedProperties eb, string fieldName, string fieldValue, bool inline = true)
 	{
 		const int nonTruncatableFieldLimit = 1024;
 		if (fieldValue.Length <= nonTruncatableFieldLimit)

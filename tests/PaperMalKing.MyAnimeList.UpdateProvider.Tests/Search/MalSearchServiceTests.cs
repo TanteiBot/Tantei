@@ -2,9 +2,9 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Net;
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetCord.Rest;
 using PaperMalKing.MyAnimeList.UpdateProvider.Search;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.AnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaList;
@@ -200,7 +200,7 @@ public sealed class MalSearchServiceTests
 			[FakeSearchMessageTarget.PostOperation, FakeSearchMessageTarget.EditOperation],
 			TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		await Assert.That(target.Edits.Single().Content).IsEqualTo(SearchMessages.PostFailed);
-		await Assert.That(target.Edits[0].Rows).IsEmpty();
+		await Assert.That(target.Edits[0].Components).IsEmpty();
 		await Assert.That(EventNames(scope)).Contains("PublicPostFailed");
 	}
 
@@ -215,9 +215,9 @@ public sealed class MalSearchServiceTests
 
 		await Assert.That(client.CallCount).IsEqualTo(1);
 		await Assert.That(target.Operations).IsEquivalentTo([FakeSearchMessageTarget.EditOperation], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-		await Assert.That(target.Edits.Single().Rows.Count).IsEqualTo(PickerRowCount);
+		await Assert.That(target.Edits.Single().Components.Count).IsEqualTo(PickerRowCount);
 		await Assert.That(Outcomes(scope)).IsEquivalentTo([nameof(SearchOutcomeKind.PickerOpened)]);
-		var select = (DiscordSelectComponent)target.Edits.Single().Rows[0][0];
+		var select = (StringMenuProperties)target.Edits.Single().Components[0];
 		var parsed = PickerCustomId.TryParse(select.CustomId, out var customId);
 		var loggedSearchId = ((IReadOnlyList<KeyValuePair<string, object?>>)scope.Logger.Scopes.Single()!)
 			.Single(static field => string.Equals(field.Key, "SearchId", StringComparison.Ordinal))

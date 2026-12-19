@@ -6,9 +6,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="DSharpPlus" />
-        <PackageReference Include="DSharpPlus.SlashCommands" />
         <PackageReference Include="NetCord" />
+        <PackageReference Include="NetCord.Services" />
         <PackageReference Include="System.Threading.RateLimiting" />
     </ItemGroup>
 

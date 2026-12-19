@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.Database.Models.MyAnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Favorites;
@@ -174,8 +174,8 @@ public sealed class MalFavoriteEmbedsTests
 		var added = embeds.Single(static embed => string.Equals(embed.Description, "Added favorite", StringComparison.Ordinal));
 		var removed = embeds.Single(static embed => string.Equals(embed.Description, "Removed favorite", StringComparison.Ordinal));
 		await Assert.That(removed.Title).IsEqualTo(added.Title);
-		await Assert.That(removed.Fields.Select(static field => (field.Name, field.Value)))
-					.IsEquivalentTo(added.Fields.Select(static field => (field.Name, field.Value)));
+		await Assert.That(removed.Fields!.Select(static field => (field.Name, field.Value)))
+					.IsEquivalentTo(added.Fields!.Select(static field => (field.Name, field.Value)));
 	}
 
 	[Test]
@@ -213,7 +213,7 @@ public sealed class MalFavoriteEmbedsTests
 		await Assert.That(FieldValue(embed, MalEmbedTestLimits.DescriptionField).Length).IsLessThanOrEqualTo(MalEmbedTestLimits.DescriptionTextLimit);
 	}
 
-	private static async Task<DiscordEmbedBuilder> BuildSingleAsync(
+	private static async Task<EmbedProperties> BuildSingleAsync(
 		FakeMyAnimeListFavoriteClient client,
 		BaseMalFavorite favorite,
 		MalUserFeatures features,
@@ -224,10 +224,10 @@ public sealed class MalFavoriteEmbedsTests
 		return embeds.Single();
 	}
 
-	private static IEnumerable<string> FieldNames(DiscordEmbedBuilder embed) => embed.Fields.Select(static field => field.Name);
+	private static IEnumerable<string> FieldNames(EmbedProperties embed) => embed.Fields?.Select(static field => field.Name!) ?? [];
 
-	private static string FieldValue(DiscordEmbedBuilder embed, string name) =>
-		embed.Fields.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value;
+	private static string FieldValue(EmbedProperties embed, string name) =>
+		embed.Fields!.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value!;
 
 	private static AnimeSearchResult AnimeResult(Picture? picture = null) => new()
 	{

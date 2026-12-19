@@ -18,6 +18,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NetCord.Rest;
+using PaperMalKing.Common;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
@@ -38,7 +39,8 @@ public static class WebAuthenticationExtensions
 		services.AddSingleton<DiscordOAuthTokenStore>();
 		services.AddSingleton<Tokens.DiscordTokenRefreshService>();
 		services.AddSingleton<TanteiCookieEvents>();
-		services.AddSingleton<IApplicationOwners, DiscordApplicationOwners>();
+		services.AddSingleton<ApplicationOwnerService>();
+		services.AddSingleton<IApplicationOwners>(static provider => provider.GetRequiredService<ApplicationOwnerService>());
 		services.AddSingleton<IBotGuildPresence, BotGuildPresence>();
 		services.AddSingleton<IAuthorizationHandler, GuildAdminAuthorizationHandler>();
 		services.AddSingleton<GuildQueryService>();

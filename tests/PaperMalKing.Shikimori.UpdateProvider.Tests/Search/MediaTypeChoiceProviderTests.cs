@@ -11,8 +11,8 @@ public sealed class MediaTypeChoiceProviderTests
 	[Test]
 	public async Task AnimeKindProviderOffersEveryKindExceptUnknownWithLabels()
 	{
-		var choices = await MediaTypeChoiceProvider<AnimeKind>.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = MediaTypeChoiceProvider<AnimeKind>.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue.Keys).IsEquivalentTo([
 			nameof(AnimeKind.Tv),
@@ -32,8 +32,8 @@ public sealed class MediaTypeChoiceProviderTests
 	[Test]
 	public async Task MangaKindProviderOffersEveryKindExceptUnknownWithLabels()
 	{
-		var choices = await MediaTypeChoiceProvider<MangaKind>.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = MediaTypeChoiceProvider<MangaKind>.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue.Keys).IsEquivalentTo([
 			nameof(MangaKind.Manga),

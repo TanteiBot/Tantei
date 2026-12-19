@@ -2,7 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.MyAnimeList.UpdateProvider.Search;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.AnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaList;
@@ -22,8 +22,8 @@ public sealed class MalMediaCandidateTests
 	private const int MangaStartYear = 1988;
 	private const uint MonsterMembers = 1_400_000U;
 
-	private static readonly Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> NoEmbed =
-		static (_, _) => Task.FromResult(new DiscordEmbedBuilder());
+	private static readonly Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>> NoEmbed =
+		static (_, _) => Task.FromResult(new EmbedProperties());
 
 	[Test]
 	public async Task MatchTitlesCarryTheExpectedRanks()

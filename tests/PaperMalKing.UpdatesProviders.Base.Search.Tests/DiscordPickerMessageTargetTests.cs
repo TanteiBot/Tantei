@@ -3,45 +3,44 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using System.Reflection;
 using System.Text;
-using DSharpPlus;
-using DSharpPlus.Entities;
+using NetCord;
+using NetCord.JsonModels;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search.Tests;
 
-[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The Discord client owns the injected HTTP client and handler")]
-[SuppressMessage(
-	"Security",
-	"S3011:Reflection should not be used to increase accessibility of classes, methods, or fields",
-	Justification = "The test replaces DSharpPlus transport internals with an in-process HTTP handler")]
 [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The task sources are controlled by the test")]
 public sealed class DiscordPickerMessageTargetTests
 {
 	private const ulong ChannelId = 42UL;
+	private const ulong GuildId = 1UL;
+	private const string MonsterTitle = "Monster";
 
 	[Test]
 	public async Task APublicPostUsesTheDiscordChannelDeliveryPath()
 	{
-		var handler = new RecordingDiscordHandler();
-		using var client = CreateClient(handler);
-		var target = new DiscordPickerMessageTarget(_originalInteraction: null!, CreateChannel(client));
+		using var handler = new RecordingDiscordHandler();
+		using var requestHandler = new RestRequestHandler(handler, disposeHandler: false);
+		using var restClient = CreateRestClient(requestHandler);
+		var target = new DiscordPickerMessageTarget(_originalInteraction: null!, CreateChannel(restClient));
 
-		await target.SendPublicAsync(new DiscordEmbedBuilder().WithTitle("Monster"));
+		await target.SendPublicAsync(new EmbedProperties().WithTitle(MonsterTitle));
 
 		await Assert.That(handler.Method).IsEqualTo(HttpMethod.Post);
 		await Assert.That(handler.Path).IsEqualTo($"/api/v10/channels/{ChannelId}/messages");
-		await Assert.That(handler.Body).Contains("Monster");
+		await Assert.That(handler.Body).Contains(MonsterTitle);
 	}
 
 	[Test]
 	public async Task CancellationStopsWaitingForTheDiscordChannelSend()
 	{
-		var handler = new RecordingDiscordHandler { PauseResponse = true, };
-		using var client = CreateClient(handler);
-		var target = new DiscordPickerMessageTarget(_originalInteraction: null!, CreateChannel(client));
+		using var handler = new RecordingDiscordHandler { PauseResponse = true };
+		using var requestHandler = new RestRequestHandler(handler, disposeHandler: false);
+		using var restClient = CreateRestClient(requestHandler);
+		var target = new DiscordPickerMessageTarget(_originalInteraction: null!, CreateChannel(restClient));
 		using var cancellation = new CancellationTokenSource();
-		var sending = target.SendPublicAsync(new DiscordEmbedBuilder().WithTitle("Monster"), cancellation.Token);
+		var sending = target.SendPublicAsync(new EmbedProperties().WithTitle(MonsterTitle), cancellation.Token);
 		await handler.RequestStarted.Task;
 
 		cancellation.Cancel();
@@ -62,29 +61,47 @@ public sealed class DiscordPickerMessageTargetTests
 		await Assert.That(cancelled).IsTrue();
 	}
 
-	private static DiscordClient CreateClient(HttpMessageHandler handler)
+	[Test]
+	[Arguments(HttpStatusCode.Forbidden, true)]
+	[Arguments(HttpStatusCode.InternalServerError, false)]
+	public async Task SendPublicAsyncThrowsRestExceptionClassifiedByIsForbidden(HttpStatusCode statusCode, bool expectedIsForbidden)
 	{
-		var client = new DiscordClient(new DiscordConfiguration { Token = "test-token", });
-		var apiClient = typeof(BaseDiscordClient).GetProperty("ApiClient", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
-		var restClient = apiClient.GetType().GetProperty("_rest", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(apiClient)!;
-		var httpClientField = restClient.GetType().GetField("<HttpClient>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!;
-		((HttpClient)httpClientField.GetValue(restClient)!).Dispose();
-		httpClientField.SetValue(restClient, new HttpClient(handler) { BaseAddress = new("https://discord.com/api/v10/"), });
-		return client;
+		using var handler = new RecordingDiscordHandler { StatusCode = statusCode, ResponseBody = "{\"message\":\"error\",\"code\":50013}" };
+		using var requestHandler = new RestRequestHandler(handler, disposeHandler: false);
+		using var restClient = CreateRestClient(requestHandler);
+		var target = new DiscordPickerMessageTarget(_originalInteraction: null!, CreateChannel(restClient));
+
+		var caught = await Assert.ThrowsAsync<RestException>(
+			async () => await target.SendPublicAsync(new EmbedProperties().WithTitle(MonsterTitle)));
+
+		await Assert.That(SearchPostFailure.IsForbidden(caught!)).IsEqualTo(expectedIsForbidden);
 	}
 
-	private static DiscordChannel CreateChannel(BaseDiscordClient client)
+	private static RestClient CreateRestClient(RestRequestHandler requestHandler)
 	{
-		var channel = (DiscordChannel)Activator.CreateInstance(typeof(DiscordChannel), nonPublic: true)!;
-		typeof(SnowflakeObject).GetProperty(nameof(SnowflakeObject.Id))!.SetValue(channel, ChannelId);
-		typeof(SnowflakeObject).GetProperty("Discord", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(channel, client);
-		typeof(DiscordChannel).GetProperty(nameof(DiscordChannel.Type))!.SetValue(channel, ChannelType.Text);
-		return channel;
+		return new(new BearerToken("test-token"), new RestClientConfiguration
+		{
+			RequestHandler = requestHandler,
+		});
+	}
+
+	private static TextGuildChannel CreateChannel(RestClient restClient)
+	{
+		return new(new JsonChannel
+		{
+			Id = ChannelId,
+			Type = ChannelType.TextGuildChannel,
+		}, GuildId, restClient);
 	}
 
 	private sealed class RecordingDiscordHandler : HttpMessageHandler
 	{
 		public bool PauseResponse { get; init; }
+
+		public HttpStatusCode StatusCode { get; init; } = HttpStatusCode.OK;
+
+		public string ResponseBody { get; init; } =
+			"{\"id\":\"1\",\"channel_id\":\"42\",\"author\":{\"id\":\"2\",\"username\":\"Tantei\",\"discriminator\":\"0001\"},\"embeds\":[],\"attachments\":[],\"mentions\":[],\"mention_roles\":[]}";
 
 		public HttpMethod? Method { get; private set; }
 
@@ -104,15 +121,12 @@ public sealed class DiscordPickerMessageTargetTests
 			this.RequestStarted.SetResult();
 			if (this.PauseResponse)
 			{
-				await this.AllowResponse.Task.ConfigureAwait(false);
+				await this.AllowResponse.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 			}
 
-			return new(HttpStatusCode.OK)
+			return new(this.StatusCode)
 			{
-				Content = new StringContent(
-					"{\"id\":\"1\",\"channel_id\":\"42\",\"author\":{\"id\":\"2\",\"username\":\"Tantei\",\"discriminator\":\"0001\"},\"embeds\":[]}",
-					Encoding.UTF8,
-					"application/json"),
+				Content = new StringContent(this.ResponseBody, Encoding.UTF8, "application/json"),
 			};
 		}
 	}

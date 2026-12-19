@@ -4,12 +4,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using DSharpPlus.Entities;
 using GraphQL.Client.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.Threading;
+using NetCord.Rest;
 using PaperMalKing.AniList.UpdateProvider.CombinedResponses;
 using PaperMalKing.AniList.Wrapper.Abstractions;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
@@ -125,7 +125,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 		return true;
 	}
 
-	private async Task<IReadOnlyList<DiscordEmbedBuilder>> GetFavouritesUpdatesAsync(CombinedRecentUpdatesResponse response, AniListUser user, DatabaseContext db, CancellationToken cancellationToken)
+	private async Task<IReadOnlyList<EmbedProperties>> GetFavouritesUpdatesAsync(CombinedRecentUpdatesResponse response, AniListUser user, DatabaseContext db, CancellationToken cancellationToken)
 	{
 		static Func<IdentifiableFavourite, AniListFavourite> FavouritesSelector(AniListUser aniListUser)
 		{
@@ -151,7 +151,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			Studio studio => studio.Id,
 		};
 
-		static void GetFavouritesEmbed(List<DiscordEmbedBuilder> aggregator,
+		static void GetFavouritesEmbed(List<EmbedProperties> aggregator,
 									   IReadOnlyList<IdentifiableFavourite> addedValues,
 									   IReadOnlyList<IdentifiableFavourite> removedValues,
 									   ReadOnlySpan<ResolvedFavourite> obtainedValues,
@@ -201,7 +201,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 		var studioIds = GetIds(changedValues, f => f.Type == Wrapper.Abstractions.Models.Enums.FavouriteType.Studios);
 		var hasNextPage = true;
 		var combinedResponse = new CombinedFavouritesInfoResponse();
-		var results = new List<DiscordEmbedBuilder>(changedValues.Count);
+		var results = new List<EmbedProperties>(changedValues.Count);
 		for (byte page = 1; hasNextPage; page++)
 		{
 			var favouritesInfo = await _client.FavouritesInfoAsync(page, animeIds, mangaIds, charIds, staffIds, studioIds, (RequestOptions)user.Features, cancellationToken);
@@ -214,17 +214,17 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Characters], Wrapper.Abstractions.Models.Enums.FavouriteType.Characters, response.User, user);
 		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Staff], Wrapper.Abstractions.Models.Enums.FavouriteType.Staff, response.User, user);
 		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Studios], Wrapper.Abstractions.Models.Enums.FavouriteType.Studios, response.User, user);
-		results.SortBy(x => x.Color.Value.Value);
+		results.SortBy(x => x.Color.RawValue);
 		return results;
 	}
 
 	private async IAsyncEnumerable<UpdateContents> GetUpdatesAsync(CombinedRecentUpdatesResponse recentUserUpdates,
-																		IReadOnlyList<DiscordEmbedBuilder> favorites,
+																		IReadOnlyList<EmbedProperties> favorites,
 																		AniListUser dbUser,
 																		DatabaseContext db,
 																		[EnumeratorCancellation] CancellationToken cancellationToken)
 	{
-		static DiscordEmbedBuilder FormatEmbed(DiscordEmbedBuilder builder, AniListUser user)
+		static EmbedProperties FormatEmbed(EmbedProperties builder, AniListUser user)
 		{
 			if (user.Features.HasFlag(AniListUserFeatures.Mention))
 			{
@@ -245,7 +245,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 		{
 			foreach (var deb in favorites)
 			{
-				yield return new() { EmbedBuilder = FormatEmbed(deb, dbUser) };
+				yield return new() { Embed = FormatEmbed(deb, dbUser) };
 
 				updatesCount++;
 			}
@@ -274,7 +274,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			{
 				foreach (var deb in recentUserUpdates.Reviews)
 				{
-					yield return new() { EmbedBuilder = FormatEmbed(deb.ToDiscordEmbedBuilder(recentUserUpdates.User, dbUser), dbUser) };
+					yield return new() { Embed = FormatEmbed(deb.ToDiscordEmbedBuilder(recentUserUpdates.User, dbUser), dbUser) };
 					updatesCount++;
 				}
 
@@ -309,7 +309,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 				{
 					var embed = lastListActivityOnMedia.ToDiscordEmbedBuilder(mediaListEntry, recentUserUpdates.User, dbUser);
 
-					yield return new() { EmbedBuilder = FormatEmbed(embed, dbUser) };
+					yield return new() { Embed = FormatEmbed(embed, dbUser) };
 
 					updatesCount++;
 

@@ -1,31 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
 internal static class PickerViewDiscordExtensions
 {
-	public static DiscordWebhookBuilder ToWebhookBuilder(this PickerView view)
+	public static void ApplyTo(this PickerView view, MessageOptions options)
 	{
-		var builder = new DiscordWebhookBuilder().WithContent(view.Content);
-		foreach (var row in view.Rows)
-		{
-			builder.AddComponents(row);
-		}
-
-		return builder;
-	}
-
-	public static DiscordInteractionResponseBuilder ToInteractionResponseBuilder(this PickerView view)
-	{
-		var builder = new DiscordInteractionResponseBuilder().WithContent(view.Content);
-		foreach (var row in view.Rows)
-		{
-			builder.AddComponents(row);
-		}
-
-		return builder;
+		options.Content = view.Content;
+		options.Components = view.Components;
 	}
 }

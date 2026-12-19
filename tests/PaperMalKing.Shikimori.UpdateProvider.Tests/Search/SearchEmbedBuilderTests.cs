@@ -41,9 +41,9 @@ public sealed class SearchEmbedBuilderTests
 
 		await Assert.That(embed.Title).StartsWith(MonsterTitle);
 		await Assert.That(embed.Url).IsEqualTo(AnimeUrl);
-		await Assert.That(embed.Footer.Text).IsEqualTo("Shikimori");
-		await Assert.That(embed.Author.Name).IsEqualTo("Requested by nodan");
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		await Assert.That(embed.Footer!.Text).IsEqualTo("Shikimori");
+		await Assert.That(embed.Author!.Name).IsEqualTo("Requested by nodan");
+		var fieldNames = (embed.Fields ?? []).Select(static field => field.Name).ToArray();
 		await Assert.That(fieldNames).Contains("Community score");
 		await Assert.That(fieldNames).Contains("Studio");
 		await Assert.That(fieldNames).Contains(GenresField);
@@ -66,7 +66,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = SearchEmbedBuilder.Build(media, ListEntryType.Anime, ShikiUserFeatures.None, useRussian: false, RequesterDisplayName, AvatarUrl);
 
-		var fieldNames = embed.Fields.Select(static field => field.Name).ToArray();
+		var fieldNames = (embed.Fields ?? []).Select(static field => field.Name).ToArray();
 		await Assert.That(fieldNames).DoesNotContain(GenresField);
 		await Assert.That(fieldNames).DoesNotContain("Studio");
 	}
@@ -87,7 +87,7 @@ public sealed class SearchEmbedBuilderTests
 		var embed = SearchEmbedBuilder.Build(media, ListEntryType.Manga, ShikiUserFeatures.Publisher, useRussian: false, RequesterDisplayName, AvatarUrl);
 
 		await Assert.That(embed.Url).IsEqualTo(MangaUrl);
-		await Assert.That(embed.Fields.Select(static field => field.Name)).Contains("Publisher");
+		await Assert.That(embed.Fields!.Select(static field => field.Name)).Contains("Publisher");
 	}
 
 	[Test]
@@ -118,7 +118,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = SearchEmbedBuilder.Build(media, ListEntryType.Anime, ShikiUserFeatures.SearchDefault, useRussian: false, RequesterDisplayName, AvatarUrl);
 
-		var fields = embed.Fields.ToDictionary(static field => field.Name, static field => field.Value, StringComparer.Ordinal);
+		var fields = embed.Fields!.ToDictionary(static field => field.Name!, static field => field.Value, StringComparer.Ordinal);
 		await Assert.That(embed.Title).StartsWith(MonsterTitle);
 		await Assert.That(embed.Title).DoesNotContain("Монстр");
 		await Assert.That(fields.Keys).Contains("Studio");
@@ -154,7 +154,7 @@ public sealed class SearchEmbedBuilderTests
 
 		var embed = SearchEmbedBuilder.Build(media, ListEntryType.Manga, ShikiUserFeatures.SearchDefault, useRussian: false, RequesterDisplayName, AvatarUrl);
 
-		var fields = embed.Fields.ToDictionary(static field => field.Name, static field => field.Value, StringComparer.Ordinal);
+		var fields = embed.Fields!.ToDictionary(static field => field.Name!, static field => field.Value, StringComparer.Ordinal);
 		await Assert.That(embed.Title).StartsWith(BerserkTitle);
 		await Assert.That(fields.Keys).Contains("Publisher");
 		await Assert.That(fields.Keys).Contains("Author");

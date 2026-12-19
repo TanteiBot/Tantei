@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NetCord.Hosting.Gateway;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -16,7 +17,7 @@ internal static class ServiceCollectionExtensions
 		serviceCollection.TryAddSingleton<SearchOrchestrator>();
 		serviceCollection.TryAddSingleton<SearchPickerComponentHandler>();
 		serviceCollection.TryAddEnumerable(
-			ServiceDescriptor.Singleton<IExecuteOnStartupService, SearchPickerComponentHandler>(
+			ServiceDescriptor.Singleton<IInteractionCreateGatewayHandler, SearchPickerComponentHandler>(
 				static provider => provider.GetRequiredService<SearchPickerComponentHandler>()));
 		return serviceCollection;
 	}

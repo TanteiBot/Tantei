@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
+using NetCord.Rest;
 using PaperMalKing.AniList.Wrapper.Abstractions;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
@@ -15,7 +15,7 @@ namespace PaperMalKing.AniList.UpdateProvider.Search;
 
 internal static class SearchEmbedBuilder
 {
-	public static Task<DiscordEmbedBuilder> BuildAsync(
+	public static Task<EmbedProperties> BuildAsync(
 		IAniListClient client,
 		SearchMedia media,
 		AniListUserFeatures features,
@@ -33,7 +33,7 @@ internal static class SearchEmbedBuilder
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed detail fetch degrades to the snapshot embed and must never reach the search spine")]
-	private static async Task<DiscordEmbedBuilder> BuildCoreAsync(
+	private static async Task<EmbedProperties> BuildCoreAsync(
 		IAniListClient client,
 		SearchMedia media,
 		AniListUserFeatures features,
@@ -66,7 +66,7 @@ internal static class SearchEmbedBuilder
 		return eb;
 	}
 
-	public static DiscordEmbedBuilder Build(
+	public static EmbedProperties Build(
 		SearchMedia media,
 		AniListUserFeatures features,
 		TitleLanguage titleLanguage,
@@ -75,12 +75,12 @@ internal static class SearchEmbedBuilder
 	{
 		ArgumentNullException.ThrowIfNull(media);
 
-		var eb = new DiscordEmbedBuilder()
+		var eb = new EmbedProperties()
 				 .WithUrl(media.Url)
 				 .WithMediaTitle(media, titleLanguage, features)
 				 .WithColor(ProviderConstants.AniListBlue)
 				 .WithAniListFooter()
-				 .WithImageUrl($"https://img.anili.st/media/{media.Id}");
+				 .WithImage($"https://img.anili.st/media/{media.Id}");
 		eb.Thumbnail = null;
 		eb.WithRequestedByAuthor(requesterDisplayName, avatarUrl);
 

@@ -65,6 +65,11 @@ builder.Host.ConfigureBotHost();
 
 var app = builder.Build();
 
+if (!isGeneratingOpenApiDocument)
+{
+	app.RegisterTanteiCommandModules();
+}
+
 app.UseForwardedHeaders();
 
 app.UseExceptionHandler();

@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NetCord;
 using PaperMalKing.Api;
+using PaperMalKing.Common;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web;
 using PaperMalKing.Startup.Web.Guilds;

@@ -10,8 +10,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="DSharpPlus" />
-        <PackageReference Include="DSharpPlus.SlashCommands" />
+        <PackageReference Include="NetCord" />
+        <PackageReference Include="NetCord.Services" />
         <PackageReference Include="Humanizer.Core" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />

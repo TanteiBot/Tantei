@@ -9,7 +9,6 @@
     <DotnetExtensionsVersion>11.0.1</DotnetExtensionsVersion>
     <DotnetSeparateExtensionsVersion>11.1.0</DotnetSeparateExtensionsVersion>  
     <GraphQLClientVersion>6.1.0</GraphQLClientVersion>
-    <DSharpPlusVersion>4.5.3</DSharpPlusVersion>
     <NetCordVersion>1.0.0-beta.32</NetCordVersion>
     <VisualStudioThreadingVersion>18.13.4</VisualStudioThreadingVersion>
 
@@ -27,8 +26,6 @@
     <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(DotnetSeparateExtensionsVersion)" />
 
     <!-- Discord -->
-    <PackageVersion Include="DSharpPlus" Version="$(DSharpPlusVersion)" />
-    <PackageVersion Include="DSharpPlus.SlashCommands" Version="$(DSharpPlusVersion)" />
     <PackageVersion Include="NetCord" Version="$(NetCordVersion)" />
     <PackageVersion Include="NetCord.Services" Version="$(NetCordVersion)" />
     <PackageVersion Include="NetCord.Hosting" Version="$(NetCordVersion)" />

@@ -15,7 +15,6 @@
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="DSharpPlus" />
     <PackageReference Include="NetCord" />
     <PackageReference Include="NetCord.Hosting" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />

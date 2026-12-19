@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <PackageReference Include="DSharpPlus" />
-        <PackageReference Include="DSharpPlus.SlashCommands" />
+        <PackageReference Include="NetCord" />
+        <PackageReference Include="NetCord.Services" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />

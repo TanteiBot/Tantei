@@ -1,9 +1,9 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord;
+using NetCord.Rest;
 using PaperMalKing.AniList.UpdateProvider.Search;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
@@ -11,6 +11,7 @@ using PaperMalKing.AniList.Wrapper.Abstractions.Models.Interfaces;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models.AniList;
 using static PaperMalKing.AniList.UpdateProvider.Extensions;
+using User = PaperMalKing.AniList.Wrapper.Abstractions.Models.User;
 
 namespace PaperMalKing.AniList.UpdateProvider;
 
@@ -18,14 +19,16 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 {
 	private const string VoiceActorOccupation = "Voice Actor";
 
-	private static DiscordEmbedBuilder InitialFavouriteEmbedBuilder(ISiteUrlable value, User user, bool added, AniListUser dbUser)
+	private static EmbedProperties InitialFavouriteEmbedBuilder(ISiteUrlable value, User user, bool added, AniListUser dbUser)
 	{
-		var color = dbUser.Colors.Find(added
+		var storedColor = dbUser.Colors.Find(added
 			? static c => c.UpdateType == (byte)AniListUpdateType.FavouriteAdded
-			: static c => c.UpdateType == (byte)AniListUpdateType.FavouriteRemoved)?.ColorValue ?? (added ? ProviderConstants.AniListBlue : ProviderConstants.AniListRed);
+			: static c => c.UpdateType == (byte)AniListUpdateType.FavouriteRemoved);
+		var defaultColor = added ? ProviderConstants.AniListBlue : ProviderConstants.AniListRed;
+		var color = storedColor is not null ? new Color(storedColor.ColorValue) : defaultColor;
 
-		var eb = new DiscordEmbedBuilder().WithAniListAuthor(user).WithColor(color)
-										  .WithDescription($"{(added ? "Added" : "Removed")} favourite").WithUrl(value.Url);
+		var eb = new EmbedProperties().WithAniListAuthor(user).WithColor(color)
+									  .WithDescription($"{(added ? "Added" : "Removed")} favourite").WithUrl(value.Url);
 		if (value is IImageble imageble)
 		{
 			eb.WithThumbnail(imageble.Image?.ImageUrl);
@@ -34,23 +37,23 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 		return eb;
 	}
 
-	private static DiscordEmbedBuilder AddShortMediaLink(this DiscordEmbedBuilder eb, string fieldName, Media? media, TitleLanguage language) =>
+	private static EmbedProperties AddShortMediaLink(this EmbedProperties eb, string fieldName, Media? media, TitleLanguage language) =>
 		eb.AddShortMediaLink(fieldName, media, characterName: null, language);
 
-	private static DiscordEmbedBuilder AddShortMediaLink(this DiscordEmbedBuilder eb, string fieldName, Media? media, string? characterName,
-														TitleLanguage language)
+	private static EmbedProperties AddShortMediaLink(this EmbedProperties eb, string fieldName, Media? media, string? characterName,
+													 TitleLanguage language)
 	{
 		if (media is null)
 		{
 			return eb;
 		}
 
-		var link = Formatter.MaskedUrl(media.Title.GetTitle(language), new(media.Url));
+		var link = DiscordHelpers.MaskedUrl(media.Title.GetTitle(language), media.Url);
 		eb.AddField(fieldName, string.IsNullOrWhiteSpace(characterName) ? link : characterName + " from " + link, inline: true);
 		return eb;
 	}
 
-	private static DiscordEmbedBuilder AddDescription(this DiscordEmbedBuilder eb, string? description, AniListUserFeatures features)
+	private static EmbedProperties AddDescription(this EmbedProperties eb, string? description, AniListUserFeatures features)
 	{
 		if (!features.HasFlag(AniListUserFeatures.Description) || string.IsNullOrWhiteSpace(description))
 		{
@@ -60,7 +63,7 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 		return eb.AddFieldIfPresent("Description", NormalizeDescription(description).Trim().Truncate(DescriptionLimit));
 	}
 
-	public static DiscordEmbedBuilder Convert(ResolvedFavourite favourite, User user, bool added, AniListUser dbUser)
+	public static EmbedProperties Convert(ResolvedFavourite favourite, User user, bool added, AniListUser dbUser)
 	{
 		return favourite switch
 		{
@@ -71,7 +74,7 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 		};
 	}
 
-	private static DiscordEmbedBuilder Convert(Media media, User user, bool added, AniListUser dbUser)
+	private static EmbedProperties Convert(Media media, User user, bool added, AniListUser dbUser)
 	{
 		var eb = InitialFavouriteEmbedBuilder(media, user, added, dbUser).WithMediaTitle(media, user.Options.TitleLanguage, dbUser.Features)
 																		 .WithTotalSubEntries(media);
@@ -82,7 +85,7 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 		return eb;
 	}
 
-	private static DiscordEmbedBuilder Convert(Character character, User user, bool added, AniListUser dbUser)
+	private static EmbedProperties Convert(Character character, User user, bool added, AniListUser dbUser)
 	{
 		return InitialFavouriteEmbedBuilder(character, user, added, dbUser)
 			   .WithTitle($"{character.Name.GetName(user.Options.TitleLanguage)} [Character]")
@@ -90,7 +93,7 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 			   .AddShortMediaLink("From", character.Media.Values.FirstOrDefault(), user.Options.TitleLanguage);
 	}
 
-	private static DiscordEmbedBuilder Convert(Staff staff, User user, bool added, AniListUser dbUser)
+	private static EmbedProperties Convert(Staff staff, User user, bool added, AniListUser dbUser)
 	{
 		var isVoiceActor = staff.PrimaryOccupations.Contains(VoiceActorOccupation, StringComparer.OrdinalIgnoreCase);
 		var voicedRole = isVoiceActor ? BestVoicedRole(staff.CharacterMedia.Nodes) : null;
@@ -103,7 +106,7 @@ internal static class FavouriteToDiscordEmbedBuilderConverter
 			   .AddShortMediaLink("Known for", bestKnownWork, characterName, user.Options.TitleLanguage);
 	}
 
-	private static DiscordEmbedBuilder Convert(Studio studio, User user, bool added, AniListUser dbUser)
+	private static EmbedProperties Convert(Studio studio, User user, bool added, AniListUser dbUser)
 	{
 		return InitialFavouriteEmbedBuilder(studio, user, added, dbUser).WithTitle($"{studio.Name} [Studio]")
 																	   .AddShortMediaLink("Known for", studio.Media.Nodes.FirstOrDefault(),

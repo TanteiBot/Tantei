@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.Entities;
+using NetCord;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -30,42 +30,51 @@ internal static class PickerRenderer
 			.Take(PageSize)
 			.Select((result, index) => CreateOption(result, offset + index))
 			.ToArray();
-		var select = new DiscordSelectComponent(
+		var select = new StringMenuProperties(
 			CreateCustomId(searchId, PickerAction.Pick),
-			SearchText.Truncate(Placeholder, PlaceholderLimit),
-			options);
-		IReadOnlyList<DiscordComponent> selectRow = [select];
-		IReadOnlyList<DiscordComponent> navigationRow =
+			options)
+		{
+			Placeholder = SearchText.Truncate(Placeholder, PlaceholderLimit),
+		};
+		var navigationRow = new ActionRowProperties(
 		[
-			new DiscordButtonComponent(
-				ButtonStyle.Secondary,
+			new ButtonProperties(
 				CreateCustomId(searchId, PickerAction.Previous),
 				"◀ Prev",
-				disabled: boundedPage == 0),
-			new DiscordButtonComponent(
-				ButtonStyle.Secondary,
+				ButtonStyle.Secondary)
+			{
+				Disabled = boundedPage == 0,
+			},
+			new ButtonProperties(
 				CreateCustomId(searchId, PickerAction.Page),
 				$"Page {(boundedPage + 1).ToString(CultureInfo.InvariantCulture)}/{snapshot.PageCount.ToString(CultureInfo.InvariantCulture)}",
-				disabled: true),
-			new DiscordButtonComponent(
-				ButtonStyle.Secondary,
+				ButtonStyle.Secondary)
+			{
+				Disabled = true,
+			},
+			new ButtonProperties(
 				CreateCustomId(searchId, PickerAction.Next),
 				"Next ▶",
-				disabled: boundedPage == snapshot.PageCount - 1),
-			new DiscordButtonComponent(
-				ButtonStyle.Danger,
+				ButtonStyle.Secondary)
+			{
+				Disabled = boundedPage == snapshot.PageCount - 1,
+			},
+			new ButtonProperties(
 				CreateCustomId(searchId, PickerAction.Cancel),
-				"Cancel"),
-		];
-		PickerView view = new($"Choose a {providerDisplayName} result to post.", [selectRow, navigationRow]);
+				"Cancel",
+				ButtonStyle.Danger),
+		]);
+		PickerView view = new($"Choose a {providerDisplayName} result to post.", [select, navigationRow]);
 		Validate(view);
 		return view;
 	}
 
-	private static DiscordSelectComponentOption CreateOption(SearchResult result, int index) => new(
+	private static StringMenuSelectOptionProperties CreateOption(SearchResult result, int index) => new(
 		SearchText.Truncate(result.PrimaryTitle, OptionLabelLimit),
-		SearchText.Truncate(index.ToString(CultureInfo.InvariantCulture), OptionValueLimit),
-		SearchText.Truncate(result.OptionDescription, OptionDescriptionLimit));
+		SearchText.Truncate(index.ToString(CultureInfo.InvariantCulture), OptionValueLimit))
+	{
+		Description = SearchText.Truncate(result.OptionDescription, OptionDescriptionLimit),
+	};
 
 	private static string CreateCustomId(Guid searchId, PickerAction action)
 	{
@@ -80,9 +89,17 @@ internal static class PickerRenderer
 
 	private static void Validate(PickerView view)
 	{
-		if (view.Rows.Count > ActionRowsLimit || view.Rows.Any(static row => row.Count > ComponentsPerRowLimit))
+		if (view.Components.Count > ActionRowsLimit)
 		{
 			throw new InvalidOperationException("The Picker exceeds Discord's component layout limits.");
+		}
+
+		foreach (var component in view.Components)
+		{
+			if (component is ActionRowProperties row && row.Skip(ComponentsPerRowLimit).Any())
+			{
+				throw new InvalidOperationException("The Picker exceeds Discord's component layout limits.");
+			}
 		}
 	}
 }

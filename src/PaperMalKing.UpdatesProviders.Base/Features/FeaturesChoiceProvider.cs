@@ -2,7 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.Common;
 
 namespace PaperMalKing.UpdatesProviders.Base.Features;
@@ -14,9 +14,8 @@ public sealed class FeaturesChoiceProvider<[DynamicallyAccessedMembers(Dynamical
 	{
 	}
 
-	public static Task<IEnumerable<DiscordApplicationCommandOptionChoice>> CreateChoicesAsync()
+	public static IEnumerable<ApplicationCommandOptionChoiceProperties> CreateChoices()
 	{
-		var choices = FeaturesHelper<T>.Features.Select(static x => x.ToDiscordApplicationCommandOptionChoice()).ToArray();
-		return Task.FromResult(choices.AsEnumerable());
+		return FeaturesHelper<T>.Features.Select(static x => x.ToApplicationCommandOptionChoice()).ToArray();
 	}
 }

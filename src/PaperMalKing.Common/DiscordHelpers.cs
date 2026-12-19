@@ -2,8 +2,6 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Text.RegularExpressions;
-using DSharpPlus.Entities;
-using DSharpPlus.SlashCommands;
 
 namespace PaperMalKing.Common;
 
@@ -23,9 +21,4 @@ public static partial class DiscordHelpers
 	public static string AttachedImageUrl(string filename) => $"attachment://{filename}";
 
 	public static string Strip(string text) => StripMarkdownRegex.Replace(text, string.Empty);
-
-	public static Task<DiscordMessage> EditResponseAsync(this BaseContext context, DiscordEmbed embed)
-	{
-		return context.EditResponseAsync(new DiscordWebhookBuilder().AddEmbed(embed));
-	}
 }

@@ -1,8 +1,8 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
+using NetCord;
 using PaperMalKing.Common;
 using PaperMalKing.UpdatesProviders.Base.UpdateProvider;
 
@@ -26,24 +26,24 @@ public static partial class Log
 	public static partial void UpdateProviderApiTimedOut(this ILogger<BaseUpdateProvider> logger);
 
 	[LoggerMessage(LogLevel.Information, "Trying to add {ProviderUsername} {Member} to {Name} update provider")]
-	internal static partial void StartAddingUser(this ILogger<BotCommandsModule> logger, string? providerUsername, DiscordMember member, string name);
+	internal static partial void StartAddingUser(this ILogger<BotCommandsModule> logger, string? providerUsername, User member, string name);
 
 	[LoggerMessage(LogLevel.Error, "Failed to add {ProviderUsername} {Member} to {Name} update provider")]
-	internal static partial void FailAddingUser(this ILogger<BotCommandsModule> logger, Exception ex, string? providerUsername, DiscordMember member,
+	internal static partial void FailAddingUser(this ILogger<BotCommandsModule> logger, Exception ex, string? providerUsername, User member,
 											  string name);
 
 	[LoggerMessage(LogLevel.Information, "Successfully added {ProviderUsername} {Member} to {Name} update provider")]
-	internal static partial void SuccessfullyAddedUser(this ILogger<BotCommandsModule> logger, string? providerUsername, DiscordMember member,
+	internal static partial void SuccessfullyAddedUser(this ILogger<BotCommandsModule> logger, string? providerUsername, User member,
 													 string name);
 
 	[LoggerMessage(LogLevel.Information, "Trying to remove {Member} from {Name} update provider")]
-	internal static partial void StartRemovingUser(this ILogger<BotCommandsModule> logger, DiscordMember member, string name);
+	internal static partial void StartRemovingUser(this ILogger<BotCommandsModule> logger, User member, string name);
 
 	[LoggerMessage(LogLevel.Error, "Failed to remove {Member} from {Name} update provider")]
-	internal static partial void FailRemovingUser(this ILogger<BotCommandsModule> logger, Exception ex, DiscordMember member, string name);
+	internal static partial void FailRemovingUser(this ILogger<BotCommandsModule> logger, Exception ex, User member, string name);
 
 	[LoggerMessage(LogLevel.Information, "Successfully removed {Member} from {Name} update provider")]
-	internal static partial void SuccessfullyRemovedUser(this ILogger<BotCommandsModule> logger, DiscordMember member, string name);
+	internal static partial void SuccessfullyRemovedUser(this ILogger<BotCommandsModule> logger, User member, string name);
 
 	[LoggerMessage(LogLevel.Information, "Trying to enable {Features} feature for {Username}")]
 	internal static partial void TryingToEnableFeature(this ILogger<BotCommandsModule> logger, Enum features, string username);

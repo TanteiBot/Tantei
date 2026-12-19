@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Collections.Frozen;
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
+using PaperMalKing.Common;
 
 namespace PaperMalKing.Shikimori.UpdateProvider.Achievements;
 
@@ -34,7 +34,7 @@ internal sealed class ShikiAchievementsService
 				item.neko_id,
 				item.level,
 				new(Wrapper.Abstractions.Constants.BaseUrl + item.image, UriKind.Absolute),
-				!string.IsNullOrWhiteSpace(item.border_color) ? new(item.border_color) : DiscordColor.None,
+				DiscordColorHelpers.TryParseHex(item.border_color, out var borderColor) ? borderColor : null,
 				item.title_ru,
 				item.text_ru,
 				item.title_en,

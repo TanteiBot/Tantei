@@ -2,11 +2,11 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Net;
-using DSharpPlus.Exceptions;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
 internal static class SearchPostFailure
 {
-	public static bool IsForbidden(Exception exception) => exception is DiscordException { WebResponse.ResponseCode: (int)HttpStatusCode.Forbidden };
+	public static bool IsForbidden(Exception exception) => exception is RestException { StatusCode: HttpStatusCode.Forbidden };
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NetCord;
 using NetCord.Gateway;
+using PaperMalKing.Common;
 
 namespace PaperMalKing.Startup.Web;
 
@@ -21,6 +22,8 @@ public sealed class ApplicationOwnerService(
 	private readonly ILogger<ApplicationOwnerService> _logger = logger;
 	private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 	private FrozenSet<ulong> _ownerIds = [];
+
+	public IReadOnlyCollection<ulong> OwnerIds => Volatile.Read(ref this._ownerIds);
 
 	[ActivatorUtilitiesConstructor]
 	public ApplicationOwnerService(GatewayClient gatewayClient, ILogger<ApplicationOwnerService> logger, TimeProvider? timeProvider = null)

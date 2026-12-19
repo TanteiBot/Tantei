@@ -6,7 +6,7 @@ using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Favorites;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.AnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.List.Official.MangaList;
-using DiscordEmbedBuilder = DSharpPlus.Entities.DiscordEmbedBuilder;
+using EmbedProperties = NetCord.Rest.EmbedProperties;
 
 namespace PaperMalKing.MyAnimeList.UpdateProvider.Tests;
 
@@ -203,20 +203,20 @@ public sealed class UpdateEnrichmentEmbedTests
 		AnimeSeiyuResult = [new() { Name = "Voice", Url = FirstPersonUrl, },],
 	};
 
-	private static IEnumerable<string> EnrichmentFieldNames(DiscordEmbedBuilder embed) =>
-		embed.Fields.Where(static field => string.Equals(field.Name, ThemesField, StringComparison.Ordinal) ||
+	private static IEnumerable<string> EnrichmentFieldNames(EmbedProperties embed) =>
+		embed.Fields!.Where(static field => string.Equals(field.Name, ThemesField, StringComparison.Ordinal) ||
 			string.Equals(field.Name, DemographicField, StringComparison.Ordinal) || string.Equals(field.Name, SeiyuField, StringComparison.Ordinal))
-			.Select(static field => field.Name);
+			.Select(static field => field.Name!);
 
-	private static string FieldValue(DiscordEmbedBuilder embed, string name) =>
-		embed.Fields.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value;
+	private static string FieldValue(EmbedProperties embed, string name) =>
+		embed.Fields!.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value!;
 
-	private static Task<DiscordEmbedBuilder> BuildAnimeEmbedAsync(
+	private static Task<EmbedProperties> BuildAnimeEmbedAsync(
 		FakeMyAnimeListEnrichmentClient client, MalUserFeatures features, CancellationToken cancellationToken) =>
 		CreateAnimeEntry().ToDiscordEmbedBuilderAsync<AnimeListEntry, AnimeListEntryNode, AnimeListEntryStatus, AnimeMediaType,
 			AnimeAiringStatus, AnimeListStatus>(CreateUser(), client, CreateMalUser(features), cancellationToken);
 
-	private static Task<DiscordEmbedBuilder> BuildMangaEmbedAsync(
+	private static Task<EmbedProperties> BuildMangaEmbedAsync(
 		FakeMyAnimeListEnrichmentClient client, MalUserFeatures features, CancellationToken cancellationToken) =>
 		CreateMangaEntry().ToDiscordEmbedBuilderAsync<MangaListEntry, MangaListEntryNode, MangaListEntryStatus, MangaMediaType,
 			MangaPublishingStatus, MangaListStatus>(CreateUser(), client, CreateMalUser(features), cancellationToken);

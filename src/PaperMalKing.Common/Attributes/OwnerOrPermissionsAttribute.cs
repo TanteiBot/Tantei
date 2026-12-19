@@ -2,8 +2,10 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus;
-using DSharpPlus.SlashCommands;
+using Microsoft.Extensions.DependencyInjection;
+using NetCord;
+using NetCord.Services;
+using NetCord.Services.ApplicationCommands;
 
 namespace PaperMalKing.Common.Attributes;
 
@@ -11,7 +13,7 @@ namespace PaperMalKing.Common.Attributes;
 /// Defines that command or group of commands can only be executed by owner of the bot or user with specified permissions.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
-public sealed class OwnerOrPermissionsAttribute : SlashCheckBaseAttribute
+public sealed class OwnerOrPermissionsAttribute : PreconditionAttribute<ApplicationCommandContext>
 {
 	/// <summary>
 	/// Gets permissions needed to execute command.
@@ -29,21 +31,22 @@ public sealed class OwnerOrPermissionsAttribute : SlashCheckBaseAttribute
 		this.Permissions = permissions;
 	}
 
-	public override Task<bool> ExecuteChecksAsync(InteractionContext ctx)
+	public override ValueTask<PreconditionResult> EnsureCanExecuteAsync(ApplicationCommandContext context, IServiceProvider? serviceProvider)
 	{
-		if (ctx.User.Id == ctx.Client.CurrentUser.Id || ctx.Client.CurrentApplication.Owners.Any(x => x.Id == ctx.User.Id))
+		var applicationOwners = serviceProvider?.GetService<IApplicationOwners>();
+		if (applicationOwners?.IsOwner(context.User.Id) == true)
 		{
-			return Task.FromResult(true);
+			return new(PreconditionResult.Success);
 		}
 
-		var usr = ctx.Member;
-		if (usr is null)
+		if (context.User is not GuildUser guildUser || context.Guild is null)
 		{
-			return Task.FromResult(false);
+			return new(PreconditionResult.Fail("This command can only be executed by the bot owner or a user with the required guild permissions."));
 		}
 
-		var pusr = ctx.Channel.PermissionsFor(usr);
-
-		return Task.FromResult((pusr & this.Permissions) == this.Permissions);
+		var permissions = guildUser.GetPermissions(context.Guild);
+		return (permissions & this.Permissions) == this.Permissions
+			? new(PreconditionResult.Success)
+			: new(PreconditionResult.Fail($"You need the {this.Permissions} permission to execute this command."));
 	}
 }

@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord.Rest;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 using PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -14,7 +14,7 @@ internal static class MalMediaCandidate
 	public static SearchCandidate Create(
 		BaseSearchResult result,
 		bool passesTypeFilter,
-		Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> buildEmbed)
+		Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>> buildEmbed)
 	{
 		ArgumentNullException.ThrowIfNull(result);
 		ArgumentNullException.ThrowIfNull(buildEmbed);

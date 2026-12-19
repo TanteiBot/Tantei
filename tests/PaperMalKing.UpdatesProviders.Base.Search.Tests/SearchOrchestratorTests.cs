@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search.Tests;
 
@@ -17,7 +17,7 @@ public sealed class SearchOrchestratorTests
 	{
 		using var cache = new MemoryCache(new MemoryCacheOptions());
 		var target = new FakeMessageTarget();
-		var built = new DiscordEmbedBuilder().WithTitle("Built");
+		var built = new EmbedProperties().WithTitle("Built");
 		var provider = new FakeSearchProvider(AutoPost(async (_, _) =>
 		{
 			await Task.Yield();
@@ -54,7 +54,7 @@ public sealed class SearchOrchestratorTests
 		return new(picker, time, NullLogger<SearchOrchestrator>.Instance);
 	}
 
-	private static SearchEvaluation AutoPost(Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> buildEmbed)
+	private static SearchEvaluation AutoPost(Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>> buildEmbed)
 	{
 		var result = new SearchResult(1U, Query, MatchRank.Primary, "TV", buildEmbed);
 		return new(SearchOutcomeKind.AutoPosted, [result], FloorSurvivorCount: 1, AutoPostResult: result);
@@ -100,9 +100,9 @@ public sealed class SearchOrchestratorTests
 
 		public List<PickerView> Edits { get; } = [];
 
-		public List<DiscordEmbedBuilder> Posts { get; } = [];
+		public List<EmbedProperties> Posts { get; } = [];
 
-		public Task SendPublicAsync(DiscordEmbedBuilder embed, CancellationToken cancellationToken = default)
+		public Task SendPublicAsync(EmbedProperties embed, CancellationToken cancellationToken = default)
 		{
 			this.Operations.Add(PostOperation);
 			this.Posts.Add(embed);

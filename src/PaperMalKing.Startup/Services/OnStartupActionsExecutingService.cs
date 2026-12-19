@@ -13,7 +13,6 @@ internal sealed class OnStartupActionsExecutingService(IServiceScopeFactory _ser
 	{
 		using var scope = _serviceScopeFactory.CreateScope();
 
-		scope.ServiceProvider.GetRequiredService<ICommandsService>();
 		_ = scope.ServiceProvider.GetRequiredService<UpdatePublishingService>();
 		foreach (var service in scope.ServiceProvider.GetServices<IExecuteOnStartupService>())
 		{
