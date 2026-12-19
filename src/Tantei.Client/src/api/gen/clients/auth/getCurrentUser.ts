@@ -6,9 +6,11 @@
 import type { Options, Unwrappable, RequestResult } from "../../.kubb/client";
 import { client, withUnwrap, resolveThrowOnError } from "../../.kubb/client";
 import type { AuthStateResponse } from "../../types/AuthStateResponse";
+import type { ProblemDetails } from "../../types/ProblemDetails";
 
 type GetCurrentUserResponses = {
   "200": AuthStateResponse;
+  "500": ProblemDetails;
 };
 
 /**

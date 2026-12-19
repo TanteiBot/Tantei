@@ -43,13 +43,24 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 			return;
 		}
 
-		using var db = _dbContextFactory.CreateDbContext();
+		IReadOnlyList<uint> userIds;
+		using (var idsDb = _dbContextFactory.CreateDbContext())
+		{
+			userIds = idsDb.GetShikiUserIdsForChecking();
+		}
 
-		foreach (var dbUser in db.ShikiUsersForChecking)
+		foreach (var userId in userIds)
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
 				break;
+			}
+
+			using var db = _dbContextFactory.CreateDbContext();
+			var dbUser = db.GetShikiUserForChecking(userId);
+			if (dbUser is null)
+			{
+				continue;
 			}
 
 			using var scope = logger.CheckingForUsersUpdatesScope(dbUser.Id);
@@ -74,7 +85,14 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 		var favs = await _client.GetUserFavouritesAsync(dbUser.Id, cancellationToken);
 		var isFavouritesMismatch = !dbUser.FavouritesIdHash.Equals(HashHelpers.FavoritesHash(favs.AllFavourites.ToFavoriteIdType()), StringComparison.Ordinal);
 
-		var achievementUpdates = dbUser.Features.HasFlag(ShikiUserFeatures.Achievements) ? await this.GetAchievementsUpdatesAsync(dbUser, cancellationToken) : [];
+		var (achievementUpdates, isInitialFill) = dbUser.Features.HasFlag(ShikiUserFeatures.Achievements)
+			? await this.GetAchievementsUpdatesAsync(dbUser, cancellationToken)
+			: ([], false);
+
+		if (isInitialFill)
+		{
+			await db.SaveChangesAndThrowOnNoneAsync(cancellationToken);
+		}
 
 		var groupedHistoryEntriesWithMediaAndRoles =
 			historyUpdates is not [] ? await this.GroupHistoryEntriesAsync(historyUpdates, dbUser, cancellationToken) : [];
@@ -247,14 +265,21 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 		return ShikiFavouriteEnrichment.EnrichAsync(addedValues, removedValues, dbUser.Features, _client, logger, cancellationToken);
 	}
 
-	private async Task<IReadOnlyList<ShikiAchievement>> GetAchievementsUpdatesAsync(ShikiUser dbUser, CancellationToken cancellationToken)
+	private async Task<(IReadOnlyList<ShikiAchievement> Updates, bool IsInitialFill)> GetAchievementsUpdatesAsync(ShikiUser dbUser, CancellationToken cancellationToken)
 	{
 		if (!_achievementsService.IsAnyAchievementInfoAvailable)
 		{
-			return [];
+			return ([], false);
 		}
 
 		var achievements = await _client.GetUserAchievementsAsync(dbUser.Id, cancellationToken);
+		if (dbUser.Achievements is [] && achievements is not [])
+		{
+			dbUser.Achievements = [.. achievements.Select(static x => new ShikiDbAchievement { NekoId = x.Id, Level = x.Level, })];
+
+			return ([], true);
+		}
+
 		var result = new List<ShikiAchievement>();
 		foreach (var (id, level) in achievements)
 		{
@@ -285,6 +310,6 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 			}
 		}
 
-		return result;
+		return (result, false);
 	}
 }

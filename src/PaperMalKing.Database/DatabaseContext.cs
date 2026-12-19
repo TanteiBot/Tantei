@@ -90,7 +90,7 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			mu.Property(p => p.FavoritesIdHash).HasDefaultValue("");
 			mu.HasIndex(x => x.Features);
 			mu.HasIndex(x => x.DiscordUserId);
-			mu.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			mu.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 
 		modelBuilder.Entity<DiscordGuild>(dg => dg.HasIndex(x => x.DiscordGuildId));
@@ -141,8 +141,8 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			su.Property(x => x.FavouritesIdHash).HasDefaultValue("");
 			su.HasIndex(x => x.Features);
 			su.HasIndex(x => x.DiscordUserId);
-			su.OwnsMany(x => x.Achievements, achs => achs.ToJson());
-			su.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			su.ComplexCollection(x => x.Achievements, achs => achs.ToJson());
+			su.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 		modelBuilder.Entity<ShikiFavourite>(sf =>
 		{
@@ -166,7 +166,7 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 			au.Property(x => x.FavouritesIdHash).HasDefaultValue("");
 			au.HasIndex(x => x.Features);
 			au.HasIndex(x => x.DiscordUserId);
-			au.OwnsMany(x => x.Colors, colors => colors.ToJson());
+			au.ComplexCollection(x => x.Colors, colors => colors.ToJson());
 		});
 
 		modelBuilder.Entity<AniListFavourite>(af =>
@@ -182,29 +182,53 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 		});
 	}
 
-	private static readonly Func<DatabaseContext, IEnumerable<MalUser>> GetMalUsersQuery =
-		EF.CompileQuery<DatabaseContext, MalUser>(db => db.MalUsers.TagWith("Query users for update checking")
-														  .Where(user => user.DiscordUser.Guilds.Any() &&
-																		 // Is bitwise to allow executing as SQL
-																		 ((user.Features & MalUserFeatures.AnimeList) != 0 ||
-																		  (user.Features & MalUserFeatures.MangaList) != 0 ||
-																		  (user.Features & MalUserFeatures.Favorites) != 0))
-														  .OrderBy(_ => EF.Functions.Random()));
+	private static readonly Func<DatabaseContext, IEnumerable<uint>> GetMalUserIdsQuery =
+		EF.CompileQuery<DatabaseContext, uint>(db => db.MalUsers.TagWith("Query user ids for update checking")
+													   .Where(user => user.DiscordUser.Guilds.Any() &&
+																	  // Is bitwise to allow executing as SQL
+																	  ((user.Features & MalUserFeatures.AnimeList) != 0 ||
+																	   (user.Features & MalUserFeatures.MangaList) != 0 ||
+																	   (user.Features & MalUserFeatures.Favorites) != 0))
+													   .OrderBy(_ => EF.Functions.Random())
+													   .Select(user => user.UserId));
 
-	private static readonly Func<DatabaseContext, IEnumerable<ShikiUser>> GetShikiUsersQuery =
-		EF.CompileQuery<DatabaseContext, ShikiUser>(db => db.ShikiUsers.TagWith("Query users for update checking").Where(u =>
+	private static readonly Func<DatabaseContext, uint, MalUser?> GetMalUserQuery =
+		EF.CompileQuery((DatabaseContext db, uint userId) => db.MalUsers.TagWith("Query user for update checking")
+															   .FirstOrDefault(user => user.UserId == userId &&
+																					   user.DiscordUser.Guilds.Any() &&
+																					   ((user.Features & MalUserFeatures.AnimeList) != 0 ||
+																						(user.Features & MalUserFeatures.MangaList) != 0 ||
+																						(user.Features & MalUserFeatures.Favorites) != 0)));
+
+	private static readonly Func<DatabaseContext, IEnumerable<uint>> GetShikiUserIdsQuery =
+		EF.CompileQuery<DatabaseContext, uint>(db => db.ShikiUsers.TagWith("Query user ids for update checking").Where(u =>
 			u.DiscordUser.Guilds.Any() && ((u.Features & ShikiUserFeatures.AnimeList) != 0 ||
 										   (u.Features & ShikiUserFeatures.MangaList) != 0 ||
-										   (u.Features & ShikiUserFeatures.Favourites) != 0)).OrderBy(_ => EF.Functions.Random()));
+										   (u.Features & ShikiUserFeatures.Favourites) != 0)).OrderBy(_ => EF.Functions.Random()).Select(u => u.Id));
 
-	private static readonly Func<DatabaseContext, IEnumerable<AniListUser>> GetAniListUsersQuery =
-		EF.CompileQuery<DatabaseContext, AniListUser>(db => db.AniListUsers.TagWith("Query users for update checking").Where(u =>
-																  u.DiscordUser.Guilds.Any() &&
-																  ((u.Features & AniListUserFeatures.AnimeList) != 0 ||
-																   (u.Features & AniListUserFeatures.MangaList) != 0 ||
-																   (u.Features & AniListUserFeatures.Favourites) != 0 ||
-																   (u.Features & AniListUserFeatures.Reviews) != 0))
-															  .OrderBy(static _ => EF.Functions.Random()));
+	private static readonly Func<DatabaseContext, uint, ShikiUser?> GetShikiUserQuery =
+		EF.CompileQuery((DatabaseContext db, uint userId) => db.ShikiUsers.TagWith("Query user for update checking").FirstOrDefault(u =>
+			u.Id == userId && u.DiscordUser.Guilds.Any() && ((u.Features & ShikiUserFeatures.AnimeList) != 0 ||
+															 (u.Features & ShikiUserFeatures.MangaList) != 0 ||
+															 (u.Features & ShikiUserFeatures.Favourites) != 0)));
+
+	private static readonly Func<DatabaseContext, IEnumerable<uint>> GetAniListUserIdsQuery =
+		EF.CompileQuery<DatabaseContext, uint>(db => db.AniListUsers.TagWith("Query user ids for update checking").Where(u =>
+														   u.DiscordUser.Guilds.Any() &&
+														   ((u.Features & AniListUserFeatures.AnimeList) != 0 ||
+															(u.Features & AniListUserFeatures.MangaList) != 0 ||
+															(u.Features & AniListUserFeatures.Favourites) != 0 ||
+															(u.Features & AniListUserFeatures.Reviews) != 0))
+													   .OrderBy(static _ => EF.Functions.Random())
+													   .Select(static u => u.Id));
+
+	private static readonly Func<DatabaseContext, uint, AniListUser?> GetAniListUserQuery =
+		EF.CompileQuery((DatabaseContext db, uint userId) => db.AniListUsers.TagWith("Query user for update checking").FirstOrDefault(u =>
+			u.Id == userId && u.DiscordUser.Guilds.Any() &&
+			((u.Features & AniListUserFeatures.AnimeList) != 0 ||
+			 (u.Features & AniListUserFeatures.MangaList) != 0 ||
+			 (u.Features & AniListUserFeatures.Favourites) != 0 ||
+			 (u.Features & AniListUserFeatures.Reviews) != 0)));
 
 	private static readonly Func<DatabaseContext, ulong, DiscordGuild?> GuildByIdQuery = EF.CompileQuery((DatabaseContext db, ulong guildId) =>
 		db.DiscordGuilds.TagWith("Get guild by id").FirstOrDefault(g => g.DiscordGuildId == guildId));
@@ -215,17 +239,21 @@ public sealed class DatabaseContext(DbContextOptions<DatabaseContext> options) :
 	private static readonly Func<DatabaseContext, ulong, bool> DiscordUserExistsQuery = EF.CompileQuery((DatabaseContext db, ulong userId) =>
 		db.DiscordUsers.TagWith("Check discord user exists").Any(du => du.DiscordUserId == userId));
 
-#pragma warning disable S2365
-	public IReadOnlyList<MalUser> MalUsersForChecking => [.. GetMalUsersQuery(this)];
+	public IReadOnlyList<uint> GetMalUserIdsForChecking() => [.. GetMalUserIdsQuery(this)];
 
-	public IReadOnlyList<ShikiUser> ShikiUsersForChecking => [.. GetShikiUsersQuery(this)];
+	public MalUser? GetMalUserForChecking(uint userId) => GetMalUserQuery(this, userId);
 
-	public IReadOnlyList<AniListUser> AniListUsersForChecking => [.. GetAniListUsersQuery(this)];
+	public IReadOnlyList<uint> GetShikiUserIdsForChecking() => [.. GetShikiUserIdsQuery(this)];
+
+	public ShikiUser? GetShikiUserForChecking(uint userId) => GetShikiUserQuery(this, userId);
+
+	public IReadOnlyList<uint> GetAniListUserIdsForChecking() => [.. GetAniListUserIdsQuery(this)];
+
+	public AniListUser? GetAniListUserForChecking(uint userId) => GetAniListUserQuery(this, userId);
 
 	public DiscordGuild? GetGuildById(ulong guildId) => GuildByIdQuery(this, guildId);
 
 	public DiscordUser? GetDiscordUserById(ulong userId) => DiscordUserByIdQuery(this, userId);
 
 	public bool DiscordUserExists(ulong userId) => DiscordUserExistsQuery(this, userId);
-#pragma warning restore S2365
 }

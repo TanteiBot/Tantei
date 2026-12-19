@@ -13,6 +13,10 @@ internal sealed class FakeShikiClient : IShikiClient
 {
 	public Favourites Favourites { get; init; } = Favourites.Empty;
 
+	public IReadOnlyList<UserAchievement> Achievements { get; init; } = [];
+
+	public IReadOnlyList<History> History { get; init; } = [];
+
 	public FakeShikiFavouriteClient Favourite { get; init; } = new();
 
 	public Task<Favourites> GetUserFavouritesAsync(uint userId, CancellationToken cancellationToken) => Task.FromResult(this.Favourites);
@@ -30,10 +34,15 @@ internal sealed class FakeShikiClient : IShikiClient
 		Task.FromResult(new UserInfo { Id = userId, Nickname = "test-user", });
 
 	public Task<Paginatable<History>> GetUserHistoryAsync(uint userId, uint page, byte limit, HistoryRequestOptions options,
-														  CancellationToken cancellationToken) => Task.FromResult(Paginatable<History>.Empty);
+														  CancellationToken cancellationToken)
+	{
+		var data = this.History.Skip(((int)page - 1) * limit).Take(limit + 1).ToArray();
+
+		return Task.FromResult(new Paginatable<History>(data, data.Length == limit + 1));
+	}
 
 	public Task<IReadOnlyList<UserAchievement>> GetUserAchievementsAsync(uint userId, CancellationToken cancellationToken) =>
-		Task.FromResult<IReadOnlyList<UserAchievement>>([]);
+		Task.FromResult(this.Achievements);
 
 	public Task<byte[]?> GetImageContentAsync(string url, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
 

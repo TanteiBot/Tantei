@@ -16,6 +16,12 @@ public sealed class ShikiUpdateProviderTests
 {
 	private const uint CharacterId = 62;
 
+	private const string NekoId = "romance";
+
+	private const string AchievementTitle = "Romance";
+
+	private const byte AchievementLevel = 2;
+
 	private const string BestKnownWorkName = "Best Known Show";
 
 	private const string BestKnownWorkUrl = "https://shikimori.one/animes/1";
@@ -56,9 +62,35 @@ public sealed class ShikiUpdateProviderTests
 					.IsEqualTo($"[{BestKnownWorkName}]({BestKnownWorkUrl})");
 	}
 
+	[Test]
+	public async Task AchievementsOfAUserWithoutStoredOnesAreSavedWithoutPosting()
+	{
+		await using var scope = await ProviderScope.CreateAsync(new() { Achievements = [new(NekoId, AchievementLevel),], });
+
+		var updates = await scope.CollectUpdatesAsync();
+
+		await Assert.That(updates).IsEmpty();
+		var stored = scope.GetStoredAchievements().Single();
+		await Assert.That(stored.NekoId).IsEqualTo(NekoId);
+		await Assert.That(stored.Level).IsEqualTo(AchievementLevel);
+	}
+
+	[Test]
+	public async Task ANewAchievementLevelIsPosted()
+	{
+		await using var scope = await ProviderScope.CreateAsync(new() { Achievements = [new(NekoId, AchievementLevel),], },
+			[new() { NekoId = NekoId, Level = 1, },]);
+
+		var updates = await scope.CollectUpdatesAsync();
+
+		await Assert.That(updates.Single().EmbedBuilder.Title).IsEqualTo(AchievementTitle);
+		await Assert.That(scope.GetStoredAchievements().Single().Level).IsEqualTo(AchievementLevel);
+	}
+
 	private sealed class ProviderScope : IAsyncDisposable
 	{
 		private readonly SqliteConnection _connection;
+		private readonly IDbContextFactory<DatabaseContext> _factory;
 		private readonly List<UpdateContents> _updates = [];
 
 		private RecordingLogger<ShikiUpdateProvider> Logger { get; } = new();
@@ -68,8 +100,13 @@ public sealed class ShikiUpdateProviderTests
 		private ProviderScope(SqliteConnection connection, FakeShikiClient client, IDbContextFactory<DatabaseContext> factory)
 		{
 			this._connection = connection;
+			this._factory = factory;
 			this.Provider = new(this.Logger, new StaticOptionsMonitor<ShikiOptions>(new() { DelayBetweenChecksInMilliseconds = 1, }), client, factory,
-				new(new(), NullLogger<ShikiAchievementsService>.Instance));
+				new(new()
+				{
+					HumanNames = new Dictionary<string, string>(StringComparer.Ordinal) { [NekoId] = AchievementTitle, },
+					Achievements = [new() { neko_id = NekoId, level = AchievementLevel, image = "/romance.png", title_en = AchievementTitle, title_ru = AchievementTitle, },],
+				}, NullLogger<ShikiAchievementsService>.Instance));
 			this.Provider.UpdateFoundEvent += async (_, args) =>
 			{
 				await foreach (var update in args.Update.GetUpdateContentsAsync())
@@ -79,7 +116,7 @@ public sealed class ShikiUpdateProviderTests
 			};
 		}
 
-		public static async Task<ProviderScope> CreateAsync(FakeShikiClient client)
+		public static async Task<ProviderScope> CreateAsync(FakeShikiClient client, List<ShikiDbAchievement>? achievements = null)
 		{
 			var connection = new SqliteConnection("Filename=:memory:");
 			await connection.OpenAsync();
@@ -100,13 +137,20 @@ public sealed class ShikiUpdateProviderTests
 					Features = ShikiUserFeatures.Default,
 					FavouritesIdHash = string.Empty,
 					Favourites = [],
-					Achievements = [],
+					Achievements = achievements ?? [],
 					Colors = [],
 				});
 				db.SaveChanges();
 			}
 
 			return new(connection, client, factory);
+		}
+
+		public List<ShikiDbAchievement> GetStoredAchievements()
+		{
+			using var db = this._factory.CreateDbContext();
+
+			return db.ShikiUsers.AsNoTracking().Single().Achievements;
 		}
 
 		public async Task<IReadOnlyList<UpdateContents>> CollectUpdatesAsync()

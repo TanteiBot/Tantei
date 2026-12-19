@@ -3,7 +3,6 @@
 
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
@@ -34,7 +33,7 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 	{
 		try
 		{
-			var payload = await response.Content.ReadFromJsonAsync<ErrorPayload>(cancellationToken);
+			var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.ErrorPayload, cancellationToken);
 			return payload?.Error;
 		}
 		catch (JsonException)
@@ -43,17 +42,17 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 		}
 	}
 
-	public async Task<string?> GetValidAccessTokenAsync(ulong discordUserId, CancellationToken cancellationToken)
+	public async Task<DiscordAccessTokenResult> GetValidAccessTokenAsync(ulong discordUserId, CancellationToken cancellationToken)
 	{
 		var stored = _tokenStore.Get(discordUserId);
 		if (stored is null)
 		{
-			return null;
+			return DiscordAccessTokenResult.ReauthRequired;
 		}
 
 		if (stored.ExpiresAt - _timeProvider.GetUtcNow() > RefreshMargin)
 		{
-			return stored.AccessToken;
+			return DiscordAccessTokenResult.Valid(stored.AccessToken);
 		}
 
 		var semaphore = this._locks.GetOrAdd(discordUserId, static _ => new(1, 1));
@@ -63,15 +62,23 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 			var current = _tokenStore.Get(discordUserId);
 			if (current is null)
 			{
-				return null;
+				return DiscordAccessTokenResult.ReauthRequired;
 			}
 
 			if (current.ExpiresAt - _timeProvider.GetUtcNow() > RefreshMargin)
 			{
-				return current.AccessToken;
+				return DiscordAccessTokenResult.Valid(current.AccessToken);
 			}
 
-			return await this.RefreshAsync(discordUserId, current.RefreshToken, cancellationToken);
+			try
+			{
+				return await this.RefreshAsync(discordUserId, current.RefreshToken, cancellationToken);
+			}
+			catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !cancellationToken.IsCancellationRequested)
+			{
+				_logger.DiscordTokenRefreshUnreachable(ex, discordUserId);
+				return DiscordAccessTokenResult.DiscordUnavailable;
+			}
 		}
 		finally
 		{
@@ -79,7 +86,7 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 		}
 	}
 
-	private async Task<string?> RefreshAsync(ulong discordUserId, string refreshToken, CancellationToken cancellationToken)
+	private async Task<DiscordAccessTokenResult> RefreshAsync(ulong discordUserId, string refreshToken, CancellationToken cancellationToken)
 	{
 		using var content = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
 		{
@@ -99,24 +106,24 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 				{
 					_logger.DiscardingUnusableDiscordToken(discordUserId, error);
 					_tokenStore.Delete(discordUserId);
-					return null;
+					return DiscordAccessTokenResult.ReauthRequired;
 				}
 			}
 
 			_logger.TransientDiscordTokenRefreshFailure(discordUserId, response.StatusCode);
-			return null;
+			return DiscordAccessTokenResult.DiscordUnavailable;
 		}
 
-		var payload = await response.Content.ReadFromJsonAsync<TokenPayload>(cancellationToken);
+		var payload = await response.Content.ReadFromJsonAsync(DiscordRestJsonContext.Default.TokenPayload, cancellationToken);
 		if (payload is null)
 		{
 			_logger.TransientDiscordTokenRefreshFailure(discordUserId, response.StatusCode);
-			return null;
+			return DiscordAccessTokenResult.DiscordUnavailable;
 		}
 
 		var expiresAt = _timeProvider.GetUtcNow().AddSeconds(payload.ExpiresIn);
 		_tokenStore.Save(discordUserId, payload.AccessToken, payload.RefreshToken, expiresAt);
-		return payload.AccessToken;
+		return DiscordAccessTokenResult.Valid(payload.AccessToken);
 	}
 
 	public void Dispose()
@@ -128,10 +135,10 @@ public sealed class DiscordTokenRefreshService(DiscordOAuthTokenStore _tokenStor
 		}
 	}
 
-	private sealed record TokenPayload(
+	internal sealed record TokenPayload(
 		[property: JsonPropertyName("access_token")] string AccessToken,
 		[property: JsonPropertyName("refresh_token")] string RefreshToken,
 		[property: JsonPropertyName("expires_in")] int ExpiresIn);
 
-	private sealed record ErrorPayload([property: JsonPropertyName("error")] string? Error);
+	internal sealed record ErrorPayload([property: JsonPropertyName("error")] string? Error);
 }

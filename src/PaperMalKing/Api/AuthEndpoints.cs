@@ -23,6 +23,7 @@ internal static class AuthEndpoints
 				 new AuthenticationProperties { RedirectUri = SignInRedirects.SanitizeReturnUrl(returnUrl), },
 				 [DiscordAuthenticationDefaults.AuthenticationScheme]))
 			 .AllowAnonymous()
+			 .Produces(StatusCodes.Status302Found)
 			 .WithName("SignIn");
 
 		group.MapPost("/sign-out", async Task<NoContent> (HttpContext context, DiscordOAuthTokenStore tokenStore, UserGuildsCache guildsCache) =>

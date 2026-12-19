@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Security.Claims;
@@ -20,6 +20,8 @@ public sealed class TanteiCookieEventsTests
 	private const ulong RegisteredUserId = 111UL;
 
 	private const ulong UnregisteredUserId = 222UL;
+
+	private const string SignInRedirectUri = "https://example.com/signin-discord";
 
 	private static TanteiCookieEvents CreateEvents(IDbContextFactory<DatabaseContext> dbContextFactory,
 												   IApplicationOwners applicationOwners,
@@ -89,7 +91,7 @@ public sealed class TanteiCookieEventsTests
 	[Test]
 	public async Task RedirectToLoginReturnsUnauthorizedProblemForApiRequests()
 	{
-		var context = CreateRedirectContext("/api/guilds/manageable", "https://example.com/signin-discord");
+		var context = CreateRedirectContext("/api/guilds/manageable", SignInRedirectUri);
 		var problemDetailsService = new FakeProblemDetailsService();
 
 		await CreateEvents(null!, null!, problemDetailsService).RedirectToLogin(context);
@@ -102,14 +104,44 @@ public sealed class TanteiCookieEventsTests
 	}
 
 	[Test]
-	public async Task RedirectToLoginRedirectsForNonApiRequests()
+	public async Task RedirectToLoginRedirectsToSignedOutLocationForApiEndpointsCarryingTheMetadata()
 	{
-		var context = CreateRedirectContext("/guilds", "https://example.com/signin-discord");
+		var context = CreateRedirectContext("/api/guilds/42/invite", SignInRedirectUri);
+		context.HttpContext.SetEndpoint(new(requestDelegate: null, new(new SignedOutRedirectMetadata("/?error=signed-out&returnUrl=%2Fme")), "Invite"));
+		var problemDetailsService = new FakeProblemDetailsService();
 
-		await CreateEvents(null!, null!).RedirectToLogin(context);
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToLogin(context);
 
 		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status302Found);
-		await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/signin-discord");
+		await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("/?error=signed-out&returnUrl=%2Fme");
+		await Assert.That(problemDetailsService.Written).IsNull();
+	}
+
+	[Test]
+	public async Task RedirectToLoginReturnsUnauthorizedProblemForApiEndpointsWithoutTheMetadata()
+	{
+		var context = CreateRedirectContext("/api/guilds/manageable", SignInRedirectUri);
+		context.HttpContext.SetEndpoint(new(requestDelegate: null, new(), "Manageable"));
+		var problemDetailsService = new FakeProblemDetailsService();
+
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToLogin(context);
+
+		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status401Unauthorized);
+		await Assert.That(context.Response.Headers.Location.Count).IsEqualTo(0);
+		await Assert.That(problemDetailsService.Written?.Status).IsEqualTo(StatusCodes.Status401Unauthorized);
+	}
+
+	[Test]
+	public async Task RedirectToLoginReturnsBareNotFoundForNonApiRequests()
+	{
+		var context = CreateRedirectContext("/guilds", SignInRedirectUri);
+		var problemDetailsService = new FakeProblemDetailsService();
+
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToLogin(context);
+
+		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status404NotFound);
+		await Assert.That(context.Response.Headers.Location.Count).IsEqualTo(0);
+		await Assert.That(problemDetailsService.Written).IsNull();
 	}
 
 	[Test]
@@ -128,14 +160,16 @@ public sealed class TanteiCookieEventsTests
 	}
 
 	[Test]
-	public async Task RedirectToAccessDeniedRedirectsForNonApiRequests()
+	public async Task RedirectToAccessDeniedReturnsBareNotFoundForNonApiRequests()
 	{
 		var context = CreateRedirectContext("/guilds", "https://example.com/access-denied");
+		var problemDetailsService = new FakeProblemDetailsService();
 
-		await CreateEvents(null!, null!).RedirectToAccessDenied(context);
+		await CreateEvents(null!, null!, problemDetailsService).RedirectToAccessDenied(context);
 
-		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status302Found);
-		await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/access-denied");
+		await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status404NotFound);
+		await Assert.That(context.Response.Headers.Location.Count).IsEqualTo(0);
+		await Assert.That(problemDetailsService.Written).IsNull();
 	}
 
 	[Test]

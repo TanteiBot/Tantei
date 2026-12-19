@@ -11,6 +11,7 @@ import type { ProblemDetails } from "../../types/ProblemDetails";
 type GetInvitableGuildsResponses = {
   "200": InvitableGuildsResponse;
   "401": ProblemDetails;
+  "500": ProblemDetails;
 };
 
 /**

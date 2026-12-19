@@ -14,7 +14,6 @@ using PaperMalKing.AniList.UpdateProvider.CombinedResponses;
 using PaperMalKing.AniList.Wrapper.Abstractions;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
-using PaperMalKing.AniList.Wrapper.Abstractions.Models.Interfaces;
 using PaperMalKing.Common;
 using PaperMalKing.Database;
 using PaperMalKing.Database.Models.AniList;
@@ -43,12 +42,24 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			return;
 		}
 
-		using var db = _dbContextFactory.CreateDbContext();
-		foreach (var dbUser in db.AniListUsersForChecking)
+		IReadOnlyList<uint> userIds;
+		using (var idsDb = _dbContextFactory.CreateDbContext())
+		{
+			userIds = idsDb.GetAniListUserIdsForChecking();
+		}
+
+		foreach (var userId in userIds)
 		{
 			if (cancellationToken.IsCancellationRequested)
 			{
 				break;
+			}
+
+			using var db = _dbContextFactory.CreateDbContext();
+			var dbUser = db.GetAniListUserForChecking(userId);
+			if (dbUser is null)
+			{
+				continue;
 			}
 
 			using var scope = logger.CheckingForUsersUpdatesScope(dbUser.Id);
@@ -132,21 +143,29 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			return collection.Any(predicate) ? [.. collection.Where(predicate).Select(f => f.Id),] : [];
 		}
 
-		static void GetFavouritesEmbed<T>(List<DiscordEmbedBuilder> aggregator,
-										  IReadOnlyList<IdentifiableFavourite> addedValues,
-										  IReadOnlyList<IdentifiableFavourite> removedValues,
-										  List<T> obtainedValues,
-										  Wrapper.Abstractions.Models.Enums.FavouriteType type,
-										  User user,
-										  AniListUser dbUser)
-			where T : class, IIdentifiable, ISiteUrlable
+		static uint IdOf(ResolvedFavourite favourite) => favourite switch
+		{
+			Media media => media.Id,
+			Character character => character.Id,
+			Staff staff => staff.Id,
+			Studio studio => studio.Id,
+		};
+
+		static void GetFavouritesEmbed(List<DiscordEmbedBuilder> aggregator,
+									   IReadOnlyList<IdentifiableFavourite> addedValues,
+									   IReadOnlyList<IdentifiableFavourite> removedValues,
+									   ReadOnlySpan<ResolvedFavourite> obtainedValues,
+									   Wrapper.Abstractions.Models.Enums.FavouriteType type,
+									   User user,
+									   AniListUser dbUser)
 		{
 			foreach (var value in obtainedValues)
 			{
+				var id = IdOf(value);
 				bool? added = addedValues switch
 				{
-					_ when addedValues.Any(f => f.Id == value.Id && f.Type == type) => true,
-					_ when removedValues.Any(f => f.Id == value.Id && f.Type == type) => false,
+					_ when addedValues.Any(f => f.Id == id && f.Type == type) => true,
+					_ when removedValues.Any(f => f.Id == id && f.Type == type) => false,
 					_ => null,
 				};
 
@@ -190,11 +209,11 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 			hasNextPage = favouritesInfo.HasNextPage;
 		}
 
-		GetFavouritesEmbed(results, addedValues, removedValues, combinedResponse.Anime, Wrapper.Abstractions.Models.Enums.FavouriteType.Anime, response.User, user);
-		GetFavouritesEmbed(results, addedValues, removedValues, combinedResponse.Manga, Wrapper.Abstractions.Models.Enums.FavouriteType.Manga, response.User, user);
-		GetFavouritesEmbed(results, addedValues, removedValues, combinedResponse.Characters, Wrapper.Abstractions.Models.Enums.FavouriteType.Characters, response.User, user);
-		GetFavouritesEmbed(results, addedValues, removedValues, combinedResponse.Staff, Wrapper.Abstractions.Models.Enums.FavouriteType.Staff, response.User, user);
-		GetFavouritesEmbed(results, addedValues, removedValues, combinedResponse.Studios, Wrapper.Abstractions.Models.Enums.FavouriteType.Studios, response.User, user);
+		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Anime], Wrapper.Abstractions.Models.Enums.FavouriteType.Anime, response.User, user);
+		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Manga], Wrapper.Abstractions.Models.Enums.FavouriteType.Manga, response.User, user);
+		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Characters], Wrapper.Abstractions.Models.Enums.FavouriteType.Characters, response.User, user);
+		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Staff], Wrapper.Abstractions.Models.Enums.FavouriteType.Staff, response.User, user);
+		GetFavouritesEmbed(results, addedValues, removedValues, [.. combinedResponse.Studios], Wrapper.Abstractions.Models.Enums.FavouriteType.Studios, response.User, user);
 		results.SortBy(x => x.Color.Value.Value);
 		return results;
 	}
@@ -222,7 +241,7 @@ internal sealed class AniListUpdateProvider(ILogger<AniListUpdateProvider> logge
 
 		var updatesCount = 0;
 
-		if (favorites.Any())
+		if (favorites is not [])
 		{
 			foreach (var deb in favorites)
 			{

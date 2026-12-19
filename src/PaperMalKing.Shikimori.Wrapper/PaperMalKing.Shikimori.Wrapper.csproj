@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
     
     <ItemGroup>
+        <InternalsVisibleTo Include="PaperMalKing.Shikimori.UpdateProvider.Installer" />
         <InternalsVisibleTo Include="PaperMalKing.Shikimori.Wrapper.Tests" />
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="GraphQL.Client" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <PackageReference Include="GraphQL.Client.Serializer.SystemTextJson" />
         <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" />
         <ProjectReference Include="..\PaperMalKing.Common\PaperMalKing.Common.csproj" />
         <ProjectReference Include="..\PaperMalKing.Shikimori.Wrapper.Abstractions\PaperMalKing.Shikimori.Wrapper.Abstractions.csproj" />

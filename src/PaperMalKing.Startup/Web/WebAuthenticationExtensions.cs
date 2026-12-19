@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
@@ -28,7 +29,8 @@ public static class WebAuthenticationExtensions
 	{
 		var webOptions = configuration.GetSection(WebOptions.Web).Get<WebOptions>() ?? new WebOptions();
 
-		services.AddOptions<WebOptions>().BindConfiguration(WebOptions.Web).ValidateDataAnnotations().ValidateOnStart();
+		services.AddOptions<WebOptions>().BindConfiguration(WebOptions.Web).ValidateOnStart();
+		services.AddSingleton<IValidateOptions<WebOptions>, WebOptionsValidator>();
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddProblemDetails();
 		services.AddMemoryCache();
@@ -40,8 +42,7 @@ public static class WebAuthenticationExtensions
 		services.AddSingleton<IAuthorizationHandler, GuildAdminAuthorizationHandler>();
 		services.AddSingleton<GuildQueryService>();
 		services.AddSingleton<InviteAuthorization>();
-		services.AddSingleton<UserGuildsProvider>();
-		services.AddSingleton<IUserGuildsProvider>(sp => sp.GetRequiredService<UserGuildsProvider>());
+		services.AddSingleton<IUserGuildsProvider, UserGuildsProvider>();
 		services.AddSingleton<UserGuildsCache>();
 		services.AddHttpClient<DiscordUserGuildsClient>(DiscordUserGuildsClient.HttpClientName,
 			client => client.BaseAddress = new(DiscordApiConstants.BaseUrl));
@@ -149,10 +150,8 @@ public static class WebAuthenticationExtensions
 #if IsInContainer
 	private static string CreateDataProtectionKeysDirectory(WebOptions webOptions)
 	{
-		var keysDirectory = webOptions.DataProtectionKeysDirectory ??
-							Path.Combine(Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config", "dataprotection-keys");
-		Directory.CreateDirectory(keysDirectory);
-		return keysDirectory;
+		return DataProtectionKeysDirectory.Resolve(webOptions.DataProtectionKeysDirectory,
+			Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config", "/data");
 	}
 #endif
 }
