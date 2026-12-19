@@ -7,7 +7,6 @@ export type ProblemDetails = {
   type?: string | null;
   title?: string | null;
   /**
-   * @description
    * Format: `int32`
    */
   status?: (number | string) | null;

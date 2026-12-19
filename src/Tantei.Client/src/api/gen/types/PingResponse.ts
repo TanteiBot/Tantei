@@ -6,7 +6,6 @@
 export type PingResponse = {
   message: string;
   /**
-   * @description
    * Format: `date-time`
    */
   timeUtc: string;
