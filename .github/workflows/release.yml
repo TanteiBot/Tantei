@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: taiki-e/install-action@v2.90.17
+      - uses: taiki-e/install-action@v2.91.2
         with:
           tool: just
           fallback: none      
