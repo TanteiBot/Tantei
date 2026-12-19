@@ -2,9 +2,9 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using NetCord;
 using PaperMalKing.Database;
 using PaperMalKing.Database.Models;
 using PaperMalKing.Startup.Web.Guilds;
@@ -94,7 +94,7 @@ public sealed class GuildQueryServiceTests
 		var result = service.GetInvitableGuilds([
 			new(FirstGuildId, "Bot is here", IconUrl: null, Permissions.ManageGuild),
 			new(ThirdGuildId, "Can invite", IconUrl: null, Permissions.ManageGuild),
-			new(FourthGuildId, "No permission", IconUrl: null, Permissions.None),
+			new(FourthGuildId, "No permission", IconUrl: null, default),
 		]);
 
 		await Assert.That(result.Select(g => g.GuildId)).IsEquivalentTo([ThirdGuildId,]);

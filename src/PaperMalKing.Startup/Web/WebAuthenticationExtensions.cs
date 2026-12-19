@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetCord.Rest;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
@@ -44,8 +45,8 @@ public static class WebAuthenticationExtensions
 		services.AddSingleton<InviteAuthorization>();
 		services.AddSingleton<IUserGuildsProvider, UserGuildsProvider>();
 		services.AddSingleton<UserGuildsCache>();
-		services.AddHttpClient<DiscordUserGuildsClient>(DiscordUserGuildsClient.HttpClientName,
-			client => client.BaseAddress = new(DiscordApiConstants.BaseUrl));
+		services.AddHttpClient(DiscordUserGuildsClient.HttpClientName);
+		services.AddSingleton<DiscordUserGuildsClient>();
 
 		services.Configure<ForwardedHeadersOptions>(options =>
 		{
@@ -116,7 +117,7 @@ public static class WebAuthenticationExtensions
 						var guilds = await services.GetRequiredService<DiscordUserGuildsClient>().GetGuildsAsync(accessToken, cancellationToken);
 						services.GetRequiredService<UserGuildsCache>().Set(discordUserId, guilds);
 					}
-					catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) &&
+					catch (Exception ex) when ((ex is RestException or RestRateLimitedException or HttpRequestException or TaskCanceledException or JsonException) &&
 												!cancellationToken.IsCancellationRequested)
 					{
 						services.GetRequiredService<ILogger<DiscordUserGuildsClient>>().FailedToFetchDiscordGuildsAtSignIn(ex, discordUserId);

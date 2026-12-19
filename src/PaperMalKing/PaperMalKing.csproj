@@ -31,6 +31,7 @@
 
     <ItemGroup>
         <PackageReference Include="AspNet.Security.OAuth.Discord" />
+        <PackageReference Include="NetCord" />
         <PackageReference Include="Scalar.AspNetCore" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>

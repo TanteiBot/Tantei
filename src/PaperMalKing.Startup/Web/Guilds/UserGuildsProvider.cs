@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using NetCord.Rest;
 using PaperMalKing.Startup.Web.Tokens;
 
 namespace PaperMalKing.Startup.Web.Guilds;
@@ -33,7 +34,8 @@ public sealed class UserGuildsProvider(UserGuildsCache _userGuildsCache,
 			_userGuildsCache.Set(discordUserId, guilds);
 			return UserGuildsLookupResult.Found(guilds);
 		}
-		catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !cancellationToken.IsCancellationRequested)
+		catch (Exception ex) when ((ex is RestException or RestRateLimitedException or HttpRequestException or TaskCanceledException or JsonException) &&
+									!cancellationToken.IsCancellationRequested)
 		{
 			_logger.FailedToRefetchDiscordGuilds(ex, discordUserId);
 			return UserGuildsLookupResult.DiscordUnavailable;

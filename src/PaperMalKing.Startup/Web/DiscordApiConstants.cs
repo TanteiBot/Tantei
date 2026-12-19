@@ -2,7 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus;
+using NetCord;
 
 namespace PaperMalKing.Startup.Web;
 
@@ -14,7 +14,7 @@ public static class DiscordApiConstants
 
 	public const string InviteScopes = "bot%20applications.commands";
 
-	private const Permissions RequiredInvitePermissions = Permissions.AccessChannels |
+	private const Permissions RequiredInvitePermissions = Permissions.ViewChannel |
 														  Permissions.SendMessages |
 														  Permissions.EmbedLinks |
 														  Permissions.AttachFiles |

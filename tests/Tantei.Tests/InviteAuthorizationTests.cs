@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Security.Claims;
-using DSharpPlus;
 using Microsoft.Extensions.Options;
+using NetCord;
 using PaperMalKing.Startup.Web;
 using PaperMalKing.Startup.Web.Guilds;
 
@@ -81,7 +81,7 @@ public sealed class InviteAuthorizationTests
 	public async Task SemiPrivateAllowsSomeoneSharingAGuildWithTheBot()
 	{
 		var authorization = CreateAuthorization(mode: InviteMode.SemiPrivate,
-			guilds: [new(SharedGuildId, "Shared", IconUrl: null, Permissions.None),],
+			guilds: [new(SharedGuildId, "Shared", IconUrl: null, default),],
 			presentGuildIds: [SharedGuildId,]);
 
 		var eligibility = await authorization.GetEligibilityAsync(CreateUser(), TestContext.Current!.Execution.CancellationToken);
