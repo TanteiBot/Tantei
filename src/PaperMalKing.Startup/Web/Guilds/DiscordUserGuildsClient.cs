@@ -2,6 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
+using System.Text.Json;
 using NetCord;
 using NetCord.Rest;
 using NetCord.Rest.RateLimits;
@@ -17,6 +18,10 @@ public sealed class DiscordUserGuildsClient(IHttpMessageHandlerFactory _handlerF
 		CacheSize = 16,
 		CacheCleanupCount = 8,
 	};
+
+	public static bool IsTransientDiscordError(Exception exception, CancellationToken cancellationToken = default)
+		=> !cancellationToken.IsCancellationRequested
+			&& exception is RestException or RestRateLimitedException or HttpRequestException or TaskCanceledException or JsonException;
 
 	public async Task<IReadOnlyList<DiscordPartialGuild>> GetGuildsAsync(string accessToken, CancellationToken cancellationToken)
 	{

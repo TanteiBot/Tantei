@@ -108,7 +108,7 @@ internal sealed class UngroupedCommands(
 		}
 		.WithThumbnail((this.Context.Client.Cache.User?.GetAvatarUrl() ?? this.Context.Client.Cache.User?.DefaultAvatarUrl)?.ToString(format: null, CultureInfo.InvariantCulture))
 		.AddField("Links", DiscordHelpers.MaskedUrl("Source code", sourceCodeLink), inline: true)
-		.AddField(owners.Length > 1 ? "Contacts" : "Contact", owners.JoinToString('\n'), inline: true)
+		.AddFieldIfPresent(owners.Length > 1 ? "Contacts" : "Contact", owners.JoinToString('\n'), inline: true)
 		.AddField("Versions", versions);
 
 		if (ownerIds.Count > 0)

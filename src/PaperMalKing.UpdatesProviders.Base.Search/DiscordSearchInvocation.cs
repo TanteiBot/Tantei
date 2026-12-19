@@ -5,6 +5,7 @@ using System.Globalization;
 using NetCord;
 using NetCord.Gateway;
 using NetCord.Services.ApplicationCommands;
+using PaperMalKing.Common;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -40,7 +41,7 @@ internal sealed record DiscordSearchInvocation : ISearchInvocation
 			CanPostEmbed = SearchChannelGate.CanPostEmbed(context.Interaction.AppPermissions, isThread),
 			IncludeNsfw = includeNsfw,
 			DiscordUserId = context.User.Id,
-			RequesterDisplayName = guildUser?.Nickname ?? context.User.GlobalName ?? context.User.Username,
+			RequesterDisplayName = context.User.GetDisplayName(),
 			RequesterAvatarUrl = avatarUrl,
 			GuildId = guild.Id,
 			ChannelId = channel.Id,

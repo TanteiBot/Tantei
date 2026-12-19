@@ -2,6 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Text.RegularExpressions;
+using NetCord;
 
 namespace PaperMalKing.Common;
 
@@ -21,4 +22,10 @@ public static partial class DiscordHelpers
 	public static string AttachedImageUrl(string filename) => $"attachment://{filename}";
 
 	public static string Strip(string text) => StripMarkdownRegex.Replace(text, string.Empty);
+
+	public static string GetDisplayName(this User user)
+	{
+		ArgumentNullException.ThrowIfNull(user);
+		return (user as GuildUser)?.Nickname ?? user.GlobalName ?? user.Username;
+	}
 }

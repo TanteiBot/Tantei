@@ -3,6 +3,7 @@
 
 using NetCord;
 using NetCord.Rest;
+using PaperMalKing.Common;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -16,7 +17,7 @@ internal sealed class DiscordPickerInteraction(MessageComponentInteraction inter
 
 	public ulong DiscordUserId => interaction.User.Id;
 
-	public string DiscordDisplayName => (interaction.User as GuildUser)?.Nickname ?? interaction.User.GlobalName ?? interaction.User.Username;
+	public string DiscordDisplayName => interaction.User.GetDisplayName();
 
 	public ulong? GuildId => interaction.GuildId;
 

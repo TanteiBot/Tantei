@@ -7,10 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NetCord;
 using NetCord.Gateway;
-using NetCord.Rest;
 using PaperMalKing.Database;
 using PaperMalKing.Startup.Data;
 using PaperMalKing.Startup.Exceptions;
+using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Services;
@@ -60,9 +60,10 @@ internal sealed class UpdatePublishingService(
 				{
 					channel = await _gatewayClient.Rest.GetChannelAsync(guild.PostingChannelId, cancellationToken: cancellationToken) as TextChannel;
 				}
-				catch (RestException)
+				catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, cancellationToken))
 				{
-					channel = null;
+					_logger.FailedToResolvePostingChannel(ex, guild.DiscordGuildId, guild.PostingChannelId);
+					continue;
 				}
 			}
 

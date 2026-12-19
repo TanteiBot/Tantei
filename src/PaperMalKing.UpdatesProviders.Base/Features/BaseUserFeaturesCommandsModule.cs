@@ -4,7 +4,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Humanizer;
 using Microsoft.Extensions.Logging;
-using NetCord;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models;
 
@@ -25,7 +24,7 @@ public abstract class BaseUserFeaturesCommandsModule<[DynamicallyAccessedMembers
 		await this.DeferAsync();
 		using var scope = CreateLoggerScope(logger, this.Context);
 		var feature = FeaturesHelper<TFeature>.Parse(unparsedFeature);
-		var displayName = (this.Context.User as GuildUser)?.Nickname ?? this.Context.User.GlobalName ?? this.Context.User.Username;
+		var displayName = this.Context.User.GetDisplayName();
 
 		logger.TryingToEnableFeature(feature, displayName);
 		try
@@ -47,7 +46,7 @@ public abstract class BaseUserFeaturesCommandsModule<[DynamicallyAccessedMembers
 		await this.DeferAsync();
 		using var scope = CreateLoggerScope(logger, this.Context);
 		var feature = FeaturesHelper<TFeature>.Parse(unparsedFeature);
-		var displayName = (this.Context.User as GuildUser)?.Nickname ?? this.Context.User.GlobalName ?? this.Context.User.Username;
+		var displayName = this.Context.User.GetDisplayName();
 
 		logger.TryingToDisableFeature(feature, displayName);
 		try

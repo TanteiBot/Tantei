@@ -24,8 +24,7 @@ internal sealed class AdminCommands(
 	public async Task ForceCheckCommand([SlashCommandParameter(Name = "name", Description = "Update provider name")] string name)
 	{
 		name = name.Trim();
-		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
-		_responseState.MarkDeferred();
+		await this.DeferAsync();
 
 		if (!_providersConfigurationService.Providers.TryGetValue(name, out var baseUpdateProvider))
 		{
@@ -50,8 +49,7 @@ internal sealed class AdminCommands(
 	[SubSlashCommand("cleanup", "Remove users not linked to any guilds")]
 	public async Task CleanupCommand()
 	{
-		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
-		_responseState.MarkDeferred();
+		await this.DeferAsync();
 		await _cleanupService.ExecuteCleanupAsync();
 		await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.SuccessEmbed("Cleanup complete")], cancellationToken: _lifetime.ApplicationStopping);
 	}
@@ -59,8 +57,7 @@ internal sealed class AdminCommands(
 	[SubSlashCommand("force-to-leave", "Forces bot to leave from guild")]
 	public async Task ForceToLeave([SlashCommandParameter(Name = "guild-id", Description = "Id of guild to leave from")] string guildId)
 	{
-		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
-		_responseState.MarkDeferred();
+		await this.DeferAsync();
 		if (!ulong.TryParse(guildId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedGuildId))
 		{
 			await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.ErrorEmbed($"'{guildId}' is not a valid guild ID.")], cancellationToken: _lifetime.ApplicationStopping);
@@ -71,5 +68,11 @@ internal sealed class AdminCommands(
 		await this.ModifyResponseAsync(
 			options => options.Embeds = [EmbedTemplate.SuccessEmbed($"Left guild {parsedGuildId.ToString(CultureInfo.InvariantCulture)}")],
 			cancellationToken: _lifetime.ApplicationStopping);
+	}
+
+	private async Task DeferAsync()
+	{
+		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
+		_responseState.MarkDeferred();
 	}
 }

@@ -4,7 +4,6 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Logging;
-using NetCord;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models;
 
@@ -48,7 +47,7 @@ public abstract class BaseUpdateProviderUserCommandsModule<TUpdateProviderUserSe
 		await this.DeferAsync();
 		using var logScope = CreateLoggerScope(logger, this.Context);
 
-		var displayName = (this.Context.User as GuildUser)?.Nickname ?? this.Context.User.GlobalName ?? this.Context.User.Username;
+		var displayName = this.Context.User.GetDisplayName();
 		using var scope = logger.RemoveUserScope(displayName);
 		logger.StartRemovingUser(this.Context.User, userService.Name);
 

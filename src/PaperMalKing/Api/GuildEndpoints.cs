@@ -4,10 +4,8 @@
 using System.Globalization;
 using System.Net;
 using System.Security.Claims;
-using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
-using NetCord.Rest;
 using PaperMalKing.Api.Contracts.Responses;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web;
@@ -126,8 +124,7 @@ internal static class GuildEndpoints
 			{
 				guilds = await guildsClient.GetGuildsAsync(token.AccessToken, context.RequestAborted);
 			}
-			catch (Exception ex) when ((ex is RestException or RestRateLimitedException or HttpRequestException or TaskCanceledException or JsonException) &&
-										!context.RequestAborted.IsCancellationRequested)
+			catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, context.RequestAborted))
 			{
 				return DiscordUnreachableProblem();
 			}

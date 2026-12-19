@@ -27,18 +27,9 @@ internal sealed class GuildManagementCommands(
 	{
 		await this.DeferAsync();
 		using var logScope = CreateLoggerScope(logger, this.Context);
-		var targetChannel = channel ?? this.Context.Channel as TextGuildChannel;
+		var targetChannel = await this.TryResolveWritableChannelAsync(channel);
 		if (targetChannel is null)
 		{
-			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
-			return;
-		}
-
-		if (!await this.CanSendMessagesAsync(targetChannel))
-		{
-			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
-				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
-				"Permissions error"));
 			return;
 		}
 
@@ -51,18 +42,9 @@ internal sealed class GuildManagementCommands(
 	{
 		await this.DeferAsync();
 		using var logScope = CreateLoggerScope(logger, this.Context);
-		var targetChannel = channel ?? this.Context.Channel as TextGuildChannel;
+		var targetChannel = await this.TryResolveWritableChannelAsync(channel);
 		if (targetChannel is null)
 		{
-			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
-			return;
-		}
-
-		if (!await this.CanSendMessagesAsync(targetChannel))
-		{
-			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
-				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
-				"Permissions error"));
 			return;
 		}
 
@@ -97,6 +79,26 @@ internal sealed class GuildManagementCommands(
 	[SubSlashCommand("forceremoveuser", "Remove this user from being tracked in this server")]
 	public Task ForceRemoveUserCommand([SlashCommandParameter(Name = "user", Description = "Discord user to remove from being tracked")] User user)
 		=> this.ForceRemoveUserCommand(user.Id.ToString(CultureInfo.InvariantCulture));
+
+	private async Task<TextGuildChannel?> TryResolveWritableChannelAsync(TextGuildChannel? channel)
+	{
+		var targetChannel = channel ?? this.Context.Channel as TextGuildChannel;
+		if (targetChannel is null)
+		{
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
+			return null;
+		}
+
+		if (!await this.CanSendMessagesAsync(targetChannel))
+		{
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
+				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
+				"Permissions error"));
+			return null;
+		}
+
+		return targetChannel;
+	}
 
 	private async Task<bool> CanSendMessagesAsync(TextGuildChannel targetChannel)
 	{

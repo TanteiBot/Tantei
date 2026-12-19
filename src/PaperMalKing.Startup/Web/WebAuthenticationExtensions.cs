@@ -2,7 +2,6 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Security.Claims;
-using System.Text.Json;
 using AspNet.Security.OAuth.Discord;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,7 +16,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
@@ -119,8 +117,7 @@ public static class WebAuthenticationExtensions
 						var guilds = await services.GetRequiredService<DiscordUserGuildsClient>().GetGuildsAsync(accessToken, cancellationToken);
 						services.GetRequiredService<UserGuildsCache>().Set(discordUserId, guilds);
 					}
-					catch (Exception ex) when ((ex is RestException or RestRateLimitedException or HttpRequestException or TaskCanceledException or JsonException) &&
-												!cancellationToken.IsCancellationRequested)
+					catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, cancellationToken))
 					{
 						services.GetRequiredService<ILogger<DiscordUserGuildsClient>>().FailedToFetchDiscordGuildsAtSignIn(ex, discordUserId);
 					}

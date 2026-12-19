@@ -112,6 +112,9 @@ internal static partial class Log
 	[LoggerMessage(LogLevel.Warning, "Posting channel {ChannelId} in guild {GuildId} could not be resolved")]
 	public static partial void PostingChannelCouldNotBeResolved(this ILogger<UpdatePublishingService> logger, ulong guildId, ulong channelId);
 
+	[LoggerMessage(LogLevel.Warning, "Failed to resolve posting channel {ChannelId} in guild {GuildId}")]
+	public static partial void FailedToResolvePostingChannel(this ILogger<UpdatePublishingService> logger, Exception ex, ulong guildId, ulong channelId);
+
 	[LoggerMessage(LogLevel.Trace, "Loaded guild {Guild}")]
 	public static partial void LoadedGuild(this ILogger<UpdatePublishingService> logger, Guild? guild);
 
