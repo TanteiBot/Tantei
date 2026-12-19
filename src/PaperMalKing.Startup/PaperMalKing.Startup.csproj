@@ -9,6 +9,10 @@
         <PackageReference Include="Serilog.Sinks.OpenTelemetry" />
         <PackageReference Include="DSharpPlus" />
         <PackageReference Include="DSharpPlus.SlashCommands" />
+        <PackageReference Include="NetCord" />
+        <PackageReference Include="NetCord.Services" />
+        <PackageReference Include="NetCord.Hosting" />
+        <PackageReference Include="NetCord.Hosting.Services" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <PackageReference Include="EntityFrameworkCore.Exceptions.Sqlite" />
         <PackageReference Include="Microsoft.VisualStudio.Threading" />

@@ -63,3 +63,8 @@ M:Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToArrayAsync`
 M:Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsAsyncEnumerable``1(System.Linq.IQueryable{``0})
 M:Microsoft.EntityFrameworkCore.IDbContextFactory``1.CreateDbContextAsync(System.Threading.CancellationToken)
 M:Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(System.Threading.CancellationToken)
+M:NetCord.Services.IService.AddModules(System.Reflection.Assembly)
+M:NetCord.Services.ComponentInteractions.ComponentInteractionService`1.AddModules(System.Reflection.Assembly)
+M:NetCord.Services.Commands.CommandService`1.AddModules(System.Reflection.Assembly)
+M:NetCord.Services.ApplicationCommands.ApplicationCommandService`1.AddModules(System.Reflection.Assembly)
+M:NetCord.Hosting.Services.ServicesHostExtensions.AddModules(Microsoft.Extensions.Hosting.IHost,System.Reflection.Assembly)
