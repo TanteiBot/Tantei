@@ -52,14 +52,18 @@ internal sealed class AdminCommands(IHostApplicationLifetime _lifetime,
 	}
 
 	[SlashCommand("cleanup", "Remove users not linked to any guilds")]
-	public Task CleanupCommand(InteractionContext _)
+	public async Task CleanupCommand(InteractionContext context)
 	{
-		return _cleanupService.ExecuteCleanupAsync();
+		await context.CreateResponseAsync(InteractionResponseType.DeferredChannelMessageWithSource);
+		await _cleanupService.ExecuteCleanupAsync();
+		await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed("Cleanup complete"));
 	}
 
 	[SlashCommand("forceToLeave", "Forces bot to leave from guild")]
-	public Task ForceToLeave(InteractionContext _, [Option(nameof(guildId), "Id of guild to leave from")] string guildId)
+	public async Task ForceToLeave(InteractionContext context, [Option(nameof(guildId), "Id of guild to leave from")] string guildId)
 	{
-		return _guildManagementService.RemoveGuildAsync(ulong.Parse(guildId, CultureInfo.InvariantCulture));
+		await context.CreateResponseAsync(InteractionResponseType.DeferredChannelMessageWithSource);
+		await _guildManagementService.RemoveGuildAsync(ulong.Parse(guildId, CultureInfo.InvariantCulture));
+		await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed($"Left guild {guildId}"));
 	}
 }

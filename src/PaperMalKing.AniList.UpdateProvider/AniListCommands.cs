@@ -40,7 +40,7 @@ internal sealed class AniListCommands : ApplicationCommandModule
 		public override Task RemoveUserHereCommand(InteractionContext context) => base.RemoveUserHereCommand(context);
 	}
 
-	[SlashCommandGroup("features", "Manage your features for updates send from AniList.co")]
+	[SlashCommandGroup("features", "Manage your features for updates sent from AniList.co")]
 	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
 	public sealed class AniListUserFeaturesCommands(BaseUserFeaturesService<AniListUser, AniListUserFeatures> userFeaturesService, ILogger<AniListUserFeaturesCommands> logger)
 		: BaseUserFeaturesCommandsModule<AniListUser, AniListUserFeatures>(userFeaturesService, logger)
@@ -54,7 +54,7 @@ internal sealed class AniListCommands : ApplicationCommandModule
 		[SlashCommand("disable", "Disable features for your updates")]
 		public override Task DisableFeatureCommand(InteractionContext context,
 												   [ChoiceProvider(typeof(EnumChoiceProvider<FeaturesChoiceProvider<AniListUserFeatures>, AniListUserFeatures>)),
-													Option("feature", "Feature to enable")]
+													Option("feature", "Feature to disable")]
 												   string unparsedFeature) => base.DisableFeatureCommand(context, unparsedFeature);
 
 		[SlashCommand("enabled", "Show features that are enabled for yourself")]
@@ -69,16 +69,16 @@ internal sealed class AniListCommands : ApplicationCommandModule
 	public sealed class AniListColorsCommands(ILogger<AniListColorsCommands> logger, CustomColorService<AniListUser, AniListUpdateType> customColorService)
 		: BaseColorsCommandsModule<AniListUser, AniListUpdateType>(logger, customColorService)
 	{
-		[SlashCommand("set", "Set color for update update")]
+		[SlashCommand("set", "Set color for update type")]
 		public override Task SetColor(InteractionContext context,
 								   [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<AniListUpdateType>, AniListUpdateType>)), Option("updateType", "Type of update to set color for")] string unparsedUpdateType,
 								   [Option("color", "Color code in hex like #FFFFFF")] string colorValue) => base.SetColor(context, unparsedUpdateType, colorValue);
 
 		[SlashCommand("remove", "Restore default color for update type")]
 		public override Task RemoveColor(InteractionContext context, [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<AniListUpdateType>, AniListUpdateType>)),
-																	  Option("updateType", "Type of update to set color for")] string unparsedUpdateType) => base.RemoveColor(context, unparsedUpdateType);
+																	  Option("updateType", "Type of update to restore default color for")] string unparsedUpdateType) => base.RemoveColor(context, unparsedUpdateType);
 
-		[SlashCommand("list", "Lists your overriden types")]
+		[SlashCommand("list", "Lists your overridden types")]
 		public override Task ListOverridenColor(InteractionContext context) => base.ListOverridenColor(context);
 	}
 

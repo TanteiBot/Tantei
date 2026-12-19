@@ -26,13 +26,14 @@ internal sealed class UngroupedCommands(ILogger<UngroupedCommands> logger) : Bot
 	[OwnerOrPermissions(Permissions.ManageGuild)]
 	public async Task SayCommand(
 		InteractionContext context,
-		[Option("channel", "Channel where the embed will be send")] DiscordChannel channelToSayIn,
+		[Option("channel", "Channel where the embed will be sent")] DiscordChannel channelToSayIn,
 		[Option("text", "Text to send")] string messageContent)
 	{
 		using var scope = CreateLoggerScope(logger, context);
 		if (string.IsNullOrWhiteSpace(messageContent))
 		{
 			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("Message's content shouldn't be empty"));
+			return;
 		}
 
 		var embed = new DiscordEmbedBuilder
@@ -46,6 +47,7 @@ internal sealed class UngroupedCommands(ILogger<UngroupedCommands> logger) : Bot
 		try
 		{
 			await channelToSayIn.SendMessageAsync(embed: embed);
+			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed($"Sent message to {channelToSayIn}"));
 		}
 #pragma warning disable CA1031, ERP022
 		// Modify 'SayCommand' to catch a more specific allowed exception type, or rethrow the exception
@@ -66,6 +68,7 @@ internal sealed class UngroupedCommands(ILogger<UngroupedCommands> logger) : Bot
 		if (_aboutEmbed is not null)
 		{
 			await context.EditResponseAsync(embed: _aboutEmbed);
+			return;
 		}
 
 		var owners = context.Client.CurrentApplication.Owners.Select(x => $"{x.Username} ({x.Mention})").ToArray();

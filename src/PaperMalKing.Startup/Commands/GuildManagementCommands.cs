@@ -32,7 +32,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 		channel ??= context.Channel;
 		if (channel.IsCategory || channel.IsThread)
 		{
-			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("You cant set posting channel to category or to a thread"));
+			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
 			return;
 		}
 
@@ -44,6 +44,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 				await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed(
 								 $"Bot wouldn't be able to send updates to channel {channel} because it lacks permission to send messages",
 								 "Permissions error"));
+				return;
 			}
 
 			await managementService.SetChannelAsync(channel.GuildId!.Value, channel.Id);
@@ -64,7 +65,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 		channel ??= context.Channel;
 		if (channel.IsCategory || channel.IsThread)
 		{
-			await context.EditResponseAsync(EmbedTemplate.ErrorEmbed("You cant set posting channel to category or to a thread"));
+			await context.EditResponseAsync(EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
 			return;
 		}
 
@@ -76,6 +77,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 				await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed(
 								 $"Bot wouldn't be able to send updates to channel {channel} because it lacks permission to send messages",
 								 "Permissions error"));
+				return;
 			}
 
 			await managementService.UpdateChannelAsync(channel.GuildId!.Value, channel.Id);
@@ -107,7 +109,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 	}
 
 	[SlashCommand("forceremoveuserById", "Remove this user from being tracked in this server")]
-	public async Task ForceRemoveUserCommand(InteractionContext context, [Option(nameof(userId), "Discord user's id which should be to removed from being tracked")] long userId)
+	public async Task ForceRemoveUserCommand(InteractionContext context, [Option(nameof(userId), "Discord user's id which should be removed from being tracked")] long userId)
 	{
 		using var logScope = CreateLoggerScope(logger, context);
 		try
@@ -115,7 +117,7 @@ internal sealed class GuildManagementCommands(GuildManagementService managementS
 			await userService.RemoveUserInGuildAsync(context.Guild.Id, (ulong)userId);
 			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed(string.Create(
 				CultureInfo.InvariantCulture,
-				$"Successfully removed {userId} this server from being tracked")));
+				$"Successfully removed {userId} from being tracked in this server")));
 		}
 		catch (Exception ex)
 		{

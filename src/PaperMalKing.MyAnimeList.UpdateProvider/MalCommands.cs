@@ -34,14 +34,14 @@ internal sealed class MalCommands : ApplicationCommandModule
 		[SlashCommand("remove", "Remove your MyAnimeList account updates from being tracked")]
 		public override Task RemoveUserCommand(InteractionContext context) => base.RemoveUserCommand(context);
 
-		[SlashCommand("list", "List accounts of all tracked user's on MyAnimeList in this server")]
+		[SlashCommand("list", "List accounts of all tracked users on MyAnimeList in this server")]
 		public override Task ListUsersCommand(InteractionContext context) => base.ListUsersCommand(context);
 
 		[SlashCommand("removehere", "Stop sending your updates to this server")]
 		public override Task RemoveUserHereCommand(InteractionContext context) => base.RemoveUserHereCommand(context);
 	}
 
-	[SlashCommandGroup("features", "Manage your features for updates send from MyAnimeList.net")]
+	[SlashCommandGroup("features", "Manage your features for updates sent from MyAnimeList.net")]
 	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
 	public sealed class MalUserFeaturesCommands(BaseUserFeaturesService<MalUser, MalUserFeatures> userFeaturesService, ILogger<MalUserFeaturesCommands> logger)
 		: BaseUserFeaturesCommandsModule<MalUser, MalUserFeatures>(userFeaturesService, logger)
@@ -55,7 +55,7 @@ internal sealed class MalCommands : ApplicationCommandModule
 		[SlashCommand("disable", "Disable features for your updates")]
 		public override Task DisableFeatureCommand(InteractionContext context,
 			[ChoiceProvider(typeof(EnumChoiceProvider<FeaturesChoiceProvider<MalUserFeatures>, MalUserFeatures>)),
-			Option("feature", "Feature to enable")]
+			Option("feature", "Feature to disable")]
 			string unparsedFeature) => base.DisableFeatureCommand(context, unparsedFeature);
 
 		[SlashCommand("enabled", "Show features that are enabled for yourself")]
@@ -99,16 +99,16 @@ internal sealed class MalCommands : ApplicationCommandModule
 	public sealed class MalColorsCommands(ILogger<MalColorsCommands> logger, CustomColorService<MalUser, MalUpdateType> colorService)
 		: BaseColorsCommandsModule<MalUser, MalUpdateType>(logger, colorService)
 	{
-		[SlashCommand("set", "Set color for update update")]
+		[SlashCommand("set", "Set color for update type")]
 		public override Task SetColor(InteractionContext context,
 									  [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>)), Option("updateType", "Type of update to set color for")] string unparsedUpdateType,
 									  [Option("color", "Color code in hex like #FFFFFF")] string colorValue) => base.SetColor(context, unparsedUpdateType, colorValue);
 
 		[SlashCommand("remove", "Restore default color for update type")]
 		public override Task RemoveColor(InteractionContext context, [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>)),
-																	  Option("updateType", "Type of update to set color for")] string unparsedUpdateType) => base.RemoveColor(context, unparsedUpdateType);
+																	  Option("updateType", "Type of update to restore default color for")] string unparsedUpdateType) => base.RemoveColor(context, unparsedUpdateType);
 
-		[SlashCommand("list", "Lists your overriden types")]
+		[SlashCommand("list", "Lists your overridden types")]
 		public override Task ListOverridenColor(InteractionContext context) => base.ListOverridenColor(context);
 	}
 }
