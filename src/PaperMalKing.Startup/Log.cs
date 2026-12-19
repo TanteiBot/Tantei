@@ -167,4 +167,19 @@ internal static partial class Log
 
 	[LoggerMessage(LogLevel.Error, "Lost a freshly rotated Discord OAuth token for {DiscordUserId} because the row could not be updated or inserted")]
 	public static partial void FailedToPersistRotatedDiscordToken(this ILogger<DiscordOAuthTokenStore> logger, ulong discordUserId);
+
+	[LoggerMessage(LogLevel.Information, "Loaded {Count} Discord application owner(s)")]
+	public static partial void LoadedApplicationOwners(this ILogger<ApplicationOwnerService> logger, int count);
+
+	[LoggerMessage(LogLevel.Warning, "Failed to fetch Discord application owners (attempt {Attempt}/{MaxAttempts}), retrying")]
+	public static partial void FailedToFetchApplicationOwnersRetrying(this ILogger<ApplicationOwnerService> logger, Exception ex, int attempt, int maxAttempts);
+
+	[LoggerMessage(LogLevel.Error, "Failed to fetch Discord application owners after {MaxAttempts} attempts")]
+	public static partial void FailedToFetchApplicationOwners(this ILogger<ApplicationOwnerService> logger, Exception ex, int maxAttempts);
+
+	[LoggerMessage(LogLevel.Warning, "Couldn't parse correct UserActivityType from {ActivityType}, correct values are {CorrectActivities}")]
+	public static partial void CouldNotParseCorrectActivityWarning(this ILogger logger, string activityType, string correctActivities);
+
+	[LoggerMessage(LogLevel.Warning, "Couldn't parse correct UserStatusType from {Status}, correct values are {CorrectStatuses}")]
+	public static partial void CouldNotParseCorrectStatusWarning(this ILogger logger, string status, string correctStatuses);
 }
