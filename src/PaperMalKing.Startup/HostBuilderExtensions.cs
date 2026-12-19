@@ -158,6 +158,7 @@ public static class HostBuilderExtensions
 			services.RegisterApplicationCommandModule<UngroupedCommands>();
 			UpdateProvidersConfigurationService.ConfigureProviders(services, context.Configuration);
 
+			services.AddHostedService<ApplicationOwnerStartupService>();
 			services.AddHostedService<DiscordPresenceService>();
 			services.AddHostedService<UpdatePublishingStartupService>();
 			services.AddHostedService<OnStartupActionsExecutingService>();

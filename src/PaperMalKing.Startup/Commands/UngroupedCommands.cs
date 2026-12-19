@@ -77,7 +77,8 @@ internal sealed class UngroupedCommands(
 			return;
 		}
 
-		var owners = applicationOwnerService.OwnerIds.Select(DiscordHelpers.ToDiscordMention).ToArray();
+		var ownerIds = applicationOwnerService.OwnerIds;
+		var owners = ownerIds.Select(DiscordHelpers.ToDiscordMention).ToArray();
 		const string botVersion = GitVersionInformation.MajorMinorPatch;
 		var dotnetVersion = Environment.Version.ToString(3);
 		var netCordInfoVersion = typeof(GatewayClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
@@ -110,7 +111,10 @@ internal sealed class UngroupedCommands(
 		.AddField(owners.Length > 1 ? "Contacts" : "Contact", owners.JoinToString('\n'), inline: true)
 		.AddField("Versions", versions);
 
-		Interlocked.Exchange(ref _aboutEmbed, embed);
+		if (ownerIds.Count > 0)
+		{
+			Interlocked.Exchange(ref _aboutEmbed, embed);
+		}
 
 		await this.RespondAsync(InteractionCallback.Message(new InteractionMessageProperties { Embeds = [embed] }));
 	}

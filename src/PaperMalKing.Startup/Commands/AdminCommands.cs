@@ -61,7 +61,15 @@ internal sealed class AdminCommands(
 	{
 		await this.RespondAsync(InteractionCallback.DeferredMessage(), cancellationToken: _lifetime.ApplicationStopping);
 		_responseState.MarkDeferred();
-		await _guildManagementService.RemoveGuildAsync(ulong.Parse(guildId, CultureInfo.InvariantCulture));
-		await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.SuccessEmbed($"Left guild {guildId}")], cancellationToken: _lifetime.ApplicationStopping);
+		if (!ulong.TryParse(guildId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedGuildId))
+		{
+			await this.ModifyResponseAsync(options => options.Embeds = [EmbedTemplate.ErrorEmbed($"'{guildId}' is not a valid guild ID.")], cancellationToken: _lifetime.ApplicationStopping);
+			return;
+		}
+
+		await _guildManagementService.RemoveGuildAsync(parsedGuildId);
+		await this.ModifyResponseAsync(
+			options => options.Embeds = [EmbedTemplate.SuccessEmbed($"Left guild {parsedGuildId.ToString(CultureInfo.InvariantCulture)}")],
+			cancellationToken: _lifetime.ApplicationStopping);
 	}
 }

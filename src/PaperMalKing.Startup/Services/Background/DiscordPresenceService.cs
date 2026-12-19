@@ -6,21 +6,17 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NetCord.Gateway;
 using PaperMalKing.Startup.Options;
-using PaperMalKing.Startup.Web;
 
 namespace PaperMalKing.Startup.Services.Background;
 
 internal sealed class DiscordPresenceService(
 	GatewayClient gatewayClient,
 	GatewayLifecycleHandler lifecycleHandler,
-	ApplicationOwnerService applicationOwnerService,
 	IOptions<DiscordOptions> options,
 	ILogger<DiscordPresenceService> logger) : BackgroundService
 {
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
-		await applicationOwnerService.PopulateAsync(cancellationToken: stoppingToken);
-
 		var activities = options.Value.Activities;
 		if (activities.Count <= 1)
 		{

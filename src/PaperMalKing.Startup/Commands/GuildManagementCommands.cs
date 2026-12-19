@@ -34,8 +34,7 @@ internal sealed class GuildManagementCommands(
 			return;
 		}
 
-		var perms = this.Context.Interaction.AppPermissions;
-		if (!perms.HasFlag(Permissions.SendMessages))
+		if (!await this.CanSendMessagesAsync(targetChannel))
 		{
 			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
 				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
@@ -59,8 +58,7 @@ internal sealed class GuildManagementCommands(
 			return;
 		}
 
-		var perms = this.Context.Interaction.AppPermissions;
-		if (!perms.HasFlag(Permissions.SendMessages))
+		if (!await this.CanSendMessagesAsync(targetChannel))
 		{
 			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
 				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
@@ -86,7 +84,12 @@ internal sealed class GuildManagementCommands(
 	{
 		await this.DeferAsync();
 		using var logScope = CreateLoggerScope(logger, this.Context);
-		var parsedUserId = ulong.Parse(userId, CultureInfo.InvariantCulture);
+		if (!ulong.TryParse(userId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedUserId))
+		{
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed($"'{userId}' is not a valid user ID."));
+			return;
+		}
+
 		await userService.RemoveUserInGuildAsync(this.Context.Guild!.Id, parsedUserId);
 		await this.EditResponseAsync(EmbedTemplate.SuccessEmbed($"Successfully removed {parsedUserId.ToString(CultureInfo.InvariantCulture)} from being tracked in this server"));
 	}
@@ -94,4 +97,20 @@ internal sealed class GuildManagementCommands(
 	[SubSlashCommand("forceremoveuser", "Remove this user from being tracked in this server")]
 	public Task ForceRemoveUserCommand([SlashCommandParameter(Name = "user", Description = "Discord user to remove from being tracked")] User user)
 		=> this.ForceRemoveUserCommand(user.Id.ToString(CultureInfo.InvariantCulture));
+
+	private async Task<bool> CanSendMessagesAsync(TextGuildChannel targetChannel)
+	{
+		var guild = this.Context.Guild ?? (this.Context.Client.Cache.Guilds.TryGetValue(targetChannel.GuildId, out var cachedGuild) ? cachedGuild : null);
+		if (guild is null)
+		{
+			return false;
+		}
+
+		var botId = this.Context.Client.Cache.User?.Id ?? (await this.Context.Client.Rest.GetCurrentUserAsync()).Id;
+		var botMember = guild.Users.TryGetValue(botId, out var cachedMember)
+			? cachedMember
+			: await this.Context.Client.Rest.GetGuildUserAsync(guild.Id, botId);
+		var perms = botMember.GetChannelPermissions(guild, targetChannel);
+		return perms.HasFlag(Permissions.Administrator) || perms.HasFlag(Permissions.SendMessages);
+	}
 }
