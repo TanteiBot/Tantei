@@ -15,15 +15,18 @@ var isGeneratingOpenApiDocument = string.Equals(
 	StringComparison.Ordinal);
 
 #if IsInContainer
-Span<string> appsettingsFiles = ["appsettings.json", "appsettings.Development.json", "appsettings.Staging.json", "appsettings.Production.json"];
-foreach (var dir in (Span<string>)[Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config"])
+var configDir = Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config";
+#else
+var configDir = Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR");
+#endif
+
+if (!string.IsNullOrEmpty(configDir))
 {
-	foreach (var file in appsettingsFiles)
+	foreach (var file in (Span<string>)["appsettings.json", "appsettings.Development.json", "appsettings.Staging.json", "appsettings.Production.json"])
 	{
-		builder.Configuration.AddJsonFile(System.IO.Path.Join(dir, file), optional: true);
+		builder.Configuration.AddJsonFile(System.IO.Path.Join(configDir, file), optional: true);
 	}
 }
-#endif
 
 builder.Services.AddWebAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddWebResponseCompression();

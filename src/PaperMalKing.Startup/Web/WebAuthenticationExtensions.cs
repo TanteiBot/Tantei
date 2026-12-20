@@ -54,11 +54,16 @@ public static class WebAuthenticationExtensions
 			options.KnownProxies.Clear();
 		});
 
-		services.AddDataProtection().SetApplicationName($"Tantei-{environment.EnvironmentName}")
+		var dataProtection = services.AddDataProtection().SetApplicationName($"Tantei-{environment.EnvironmentName}");
 #if IsInContainer
-				.PersistKeysToFileSystem(new(CreateDataProtectionKeysDirectory(webOptions)))
+		dataProtection.PersistKeysToFileSystem(new(CreateDataProtectionKeysDirectory(webOptions)));
+#else
+		if (!string.IsNullOrWhiteSpace(webOptions.DataProtectionKeysDirectory))
+		{
+			Directory.CreateDirectory(webOptions.DataProtectionKeysDirectory);
+			dataProtection.PersistKeysToFileSystem(new(webOptions.DataProtectionKeysDirectory));
+		}
 #endif
-			;
 
 		var cookieLifetime = TimeSpan.FromDays(webOptions.CookieLifetimeInDays);
 
