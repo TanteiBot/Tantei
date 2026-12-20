@@ -19,6 +19,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify release tag matches VERSION
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag_version="${TAG#v}"
+          file_version=$(tr -d '[:space:]' < VERSION)
+          if [ "$tag_version" != "$file_version" ]; then
+            echo "::error::Release tag '$TAG' ($tag_version) does not match VERSION ('$file_version'). Run the 'Bump version' workflow first."
+            exit 1
+          fi
+
       - uses: taiki-e/install-action@v2.91.2
         with:
           tool: just

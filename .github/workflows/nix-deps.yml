@@ -1,0 +1,135 @@
+# Keeps nix/deps.json in sync with NuGet dependencies and verifies the Nix build
+# (including the npm/Vue client via importNpmLock).
+#
+# - On same-repo PRs (including Dependabot): regenerates nix/deps.json and pushes
+#   a commit directly to the PR branch when changed.
+# - On direct pushes to release/v2 (or workflow_dispatch): opens/updates a PR if stale.
+name: Update Nix deps
+
+on:
+  pull_request_target:
+    branches:
+      - release/v2
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - Directory.Packages.props
+      - Directory.Build.props
+      - global.json
+      - nuget.config
+      - "src/**/*.csproj"
+      - src/Tantei.Client/package.json
+      - src/Tantei.Client/package-lock.json
+      - flake.nix
+      - flake.lock
+      - nix/deps.json
+  push:
+    branches:
+      - release/v2
+    paths:
+      - Directory.Packages.props
+      - Directory.Build.props
+      - global.json
+      - nuget.config
+      - "src/**/*.csproj"
+      - src/Tantei.Client/package.json
+      - src/Tantei.Client/package-lock.json
+      - flake.nix
+      - flake.lock
+      - nix/deps.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-deps:
+    runs-on: ubuntu-latest
+    # Never run with write permissions on PRs from forks.
+    if: >-
+      github.event_name != 'pull_request_target'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Determine target branch
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request_target" ]; then
+            echo "branch=${{ github.event.pull_request.head.ref }}" >> "$GITHUB_OUTPUT"
+            echo "mode=in-place" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=${{ github.event.repository.default_branch }}" >> "$GITHUB_OUTPUT"
+            echo "mode=pr" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Regenerate NuGet lockfile and verify Nix build
+        id: deps
+        run: |
+          set -euo pipefail
+
+          fetch_deps=$(nix build .#default.fetch-deps --no-link --print-out-paths)
+          "$fetch_deps" nix/deps.json
+
+          # Verify the full package (Vue client via importNpmLock + .NET backend) builds cleanly.
+          nix build .#default --no-link
+
+          if git diff --quiet nix/deps.json; then
+            echo "nix/deps.json is already up to date"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "nix/deps.json updated"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push in-place
+        if: steps.deps.outputs.changed == 'true' && steps.target.outputs.mode == 'in-place'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nix/deps.json
+          git commit -m "Update Nix NuGet deps.json"
+          git push origin "HEAD:refs/heads/${{ steps.target.outputs.branch }}"
+
+      - name: Open or update pull request
+        if: steps.deps.outputs.changed == 'true' && steps.target.outputs.mode == 'pr'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: nix-deps-update
+          TITLE: "Update Nix NuGet deps.json"
+          BODY: |
+            Updates `nix/deps.json` to match current NuGet dependencies.
+
+            `nix build .#default` passed in [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nix/deps.json
+          git commit -m "$TITLE"
+
+          if git fetch --quiet origin "$BRANCH" 2>/dev/null \
+             && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+            echo "$BRANCH is already up to date, nothing to do"
+            exit 0
+          fi
+
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --head "$BRANCH" --base "${{ github.event.repository.default_branch }}" --title "$TITLE" --body "$BODY"
+          fi

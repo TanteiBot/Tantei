@@ -90,6 +90,7 @@ public static class HostBuilderExtensions
 
 			services.AddOptions<DiscordOptions>().BindConfiguration(DiscordOptions.Discord).ValidateOnStart();
 			services.AddSingleton<IValidateOptions<DiscordOptions>, DiscordOptionsValidator>();
+			services.Configure<HostOptions>(context.Configuration.GetSection("HostOptions"));
 			services.AddOptions<SeqOptions>().BindConfiguration(SeqOptions.Seq);
 			services.AddOptions<OtlpOptions>().BindConfiguration(OtlpOptions.Otlp);
 			services.AddResilienceEnricher();
