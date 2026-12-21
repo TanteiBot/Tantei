@@ -44,7 +44,7 @@ jobs:
           node-version: ${{ env.node-version }}
           
       - name: Install deps
-        run: dotnet restore    
+        run: dotnet restore -p:Configuration=Release
       
       - name: Run publish
         run: just publish

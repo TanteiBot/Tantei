@@ -1,7 +1,9 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
+#if OPENAPI_GENERATION
 using System.Reflection;
+#endif
 using PaperMalKing.Api;
 using PaperMalKing.Startup;
 using PaperMalKing.Startup.Web;
@@ -9,10 +11,12 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+#if OPENAPI_GENERATION
 var isGeneratingOpenApiDocument = string.Equals(
 	Assembly.GetEntryAssembly()?.GetName().Name,
 	"GetDocument.Insider",
 	StringComparison.Ordinal);
+#endif
 
 #if IsInContainer
 var configDir = Environment.GetEnvironmentVariable("TANTEI_CONFIG_DIR") ?? "/config";
@@ -33,6 +37,7 @@ builder.Services.AddWebResponseCompression();
 
 builder.Services.AddSingleton<CreditsProvider>();
 
+#if OPENAPI_GENERATION
 builder.Services.AddOpenApi(options => options.AddSchemaTransformer<EnumSchemaTransformer>()
 											   .AddDocumentTransformer<InternalServerErrorResponseTransformer>());
 
@@ -47,6 +52,16 @@ if (!isGeneratingOpenApiDocument)
 	builder.Host.ConfigureBotServices();
 	builder.Host.ConfigureBotHost();
 }
+#else
+builder.Host.UseDefaultServiceProvider(c =>
+{
+	c.ValidateOnBuild = true;
+	c.ValidateScopes = true;
+});
+
+builder.Host.ConfigureBotServices();
+builder.Host.ConfigureBotHost();
+#endif
 
 var app = builder.Build();
 
@@ -66,11 +81,10 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
-{
-	app.MapOpenApi().AllowAnonymous();
-	app.MapScalarApiReference(x => x.DisableAgent()).AllowAnonymous();
-}
+#if OPENAPI_GENERATION
+app.MapOpenApi().AllowAnonymous();
+#endif
+app.MapScalarApiReference(x => x.DisableAgent()).AllowAnonymous();
 
 app.MapStaticAssets().AllowAnonymous().WithImmutableViteAssets();
 app.MapApiEndpoints();

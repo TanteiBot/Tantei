@@ -6,8 +6,6 @@
         <SpaRoot>..\Tantei.Client\</SpaRoot>
         <ServerGarbageCollection>false</ServerGarbageCollection>
         <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
-        <OpenApiDocumentsDirectory>$(SpaRoot)</OpenApiDocumentsDirectory>
-        <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
         <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
         <NoWarn>
             $(NoWarn);
@@ -15,14 +13,21 @@
         </NoWarn>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <OpenApiDocumentsDirectory>$(SpaRoot)</OpenApiDocumentsDirectory>
+        <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
+        <DefineConstants>$(DefineConstants);OPENAPI_GENERATION</DefineConstants>
+    </PropertyGroup>
+
+    <Target Name="DefineOpenApiConstant" BeforeTargets="CoreCompile" Condition="'$(Configuration)' == 'Debug'">
+        <PropertyGroup>
+            <DefineConstants>$(DefineConstants);OPENAPI_GENERATION</DefineConstants>
+        </PropertyGroup>
+    </Target>
+
     <ItemGroup>
         <PackageReference Include="AspNet.Security.OAuth.Discord" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Scalar.AspNetCore" />
-        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -31,6 +36,22 @@
         <ProjectReference Include="..\PaperMalKing.Database.Migrations\PaperMalKing.Database.Migrations.csproj" />
         <ProjectReference Include="..\PaperMalKing.Startup\PaperMalKing.Startup.csproj" />
         <ProjectReference Include="..\PaperMalKing.UpdatesProviders.Base\PaperMalKing.UpdatesProviders.Base.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+        <Compile Remove="Api\EnumSchemaTransformer.cs" />
+        <Compile Remove="Api\InternalServerErrorResponseTransformer.cs" />
+        <Content Include="$(SpaRoot)openapi.json"
+                 Link="wwwroot\openapi\v1.json"
+                 CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
