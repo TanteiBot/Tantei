@@ -41,13 +41,14 @@ on:
       - nix/deps.json
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   update-deps:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     # Never run with write permissions on PRs from forks.
     if: >-
       github.event_name != 'pull_request_target'
@@ -55,18 +56,26 @@ jobs:
     steps:
       - name: Determine target branch
         id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request_target" ]; then
-            echo "branch=${{ github.event.pull_request.head.ref }}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "checkout_ref=$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "branch=$PR_HEAD_REF" >> "$GITHUB_OUTPUT"
             echo "mode=in-place" >> "$GITHUB_OUTPUT"
           else
-            echo "branch=${{ github.event.repository.default_branch }}" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+            echo "branch=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
             echo "mode=pr" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ steps.target.outputs.branch }}
+          ref: ${{ steps.target.outputs.checkout_ref }}
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@v31
         with:
@@ -94,18 +103,23 @@ jobs:
 
       - name: Commit and push in-place
         if: steps.deps.outputs.changed == 'true' && steps.target.outputs.mode == 'in-place'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
           set -euo pipefail
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add nix/deps.json
           git commit -m "Update Nix NuGet deps.json"
-          git push origin "HEAD:refs/heads/${{ steps.target.outputs.branch }}"
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
       - name: Open or update pull request
         if: steps.deps.outputs.changed == 'true' && steps.target.outputs.mode == 'pr'
         env:
           GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           BRANCH: nix-deps-update
           TITLE: "Update Nix NuGet deps.json"
           BODY: |
@@ -114,6 +128,7 @@ jobs:
             `nix build .#default` passed in [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
         run: |
           set -euo pipefail
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add nix/deps.json
@@ -131,5 +146,5 @@ jobs:
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "$TITLE" --body "$BODY"
           else
-            gh pr create --head "$BRANCH" --base "${{ github.event.repository.default_branch }}" --title "$TITLE" --body "$BODY"
+            gh pr create --head "$BRANCH" --base "$DEFAULT_BRANCH" --title "$TITLE" --body "$BODY"
           fi
