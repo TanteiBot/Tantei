@@ -90,6 +90,7 @@ public static class HostBuilderExtensions
 
 			services.AddPooledDbContextFactory<DatabaseContext>(ConfigureDbContext);
 			services.AddDbContext<DatabaseContext>(ConfigureDbContext, optionsLifetime: ServiceLifetime.Singleton);
+			services.AddHostedService<OnStartupActionsExecutingService>();
 			services.AddSingleton<IExecuteOnStartupService, MigrateOnStartupService>();
 			services.AddSingleton<IExecuteOnStartupService, WarnOnSeqOnStartupService>();
 
@@ -161,7 +162,6 @@ public static class HostBuilderExtensions
 			services.AddHostedService<ApplicationOwnerStartupService>();
 			services.AddHostedService<DiscordPresenceService>();
 			services.AddHostedService<UpdatePublishingStartupService>();
-			services.AddHostedService<OnStartupActionsExecutingService>();
 			services.AddSingleton<UserCleanupService>();
 			services.AddSingleton<GeneralUserService>();
 			services.AddSingleton(typeof(CustomColorService<,>));

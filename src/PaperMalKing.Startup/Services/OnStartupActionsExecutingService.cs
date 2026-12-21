@@ -7,9 +7,9 @@ using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Services;
 
-internal sealed class OnStartupActionsExecutingService(IServiceScopeFactory _serviceScopeFactory) : IHostedService
+internal sealed class OnStartupActionsExecutingService(IServiceScopeFactory _serviceScopeFactory) : IHostedLifecycleService
 {
-	public async Task StartAsync(CancellationToken cancellationToken)
+	public async Task StartingAsync(CancellationToken cancellationToken)
 	{
 		using var scope = _serviceScopeFactory.CreateScope();
 
@@ -24,7 +24,27 @@ internal sealed class OnStartupActionsExecutingService(IServiceScopeFactory _ser
 		}
 	}
 
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		return Task.CompletedTask;
+	}
+
+	public Task StartedAsync(CancellationToken cancellationToken)
+	{
+		return Task.CompletedTask;
+	}
+
+	public Task StoppingAsync(CancellationToken cancellationToken)
+	{
+		return Task.CompletedTask;
+	}
+
 	public Task StopAsync(CancellationToken cancellationToken)
+	{
+		return Task.CompletedTask;
+	}
+
+	public Task StoppedAsync(CancellationToken cancellationToken)
 	{
 		return Task.CompletedTask;
 	}

@@ -1,12 +1,15 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using PaperMalKing.Common;
+using PaperMalKing.Database;
 using PaperMalKing.Startup;
 using PaperMalKing.Startup.Services.Background;
 using PaperMalKing.Startup.Web;
@@ -53,6 +56,88 @@ public sealed class HostBuilderSmokeTests
 		await Assert.That(host.Services.GetRequiredService<GuildCacheReadinessCoordinator>()).IsNotNull();
 		await Assert.That(host.Services.GetRequiredService(gatewayLifecycleHandlerType)).IsNotNull();
 		await Assert.That(gatewayHandlerMetadataCount).IsGreaterThanOrEqualTo(MinimumGatewayHandlerCount);
+	}
+
+	[Test]
+	public async Task MigrationsRunBeforeOtherHostedServicesStart()
+	{
+		var dbPath = Path.Join(Path.GetTempPath(), $"tantei-startup-test-{Guid.NewGuid():N}.db");
+		try
+		{
+			var config = CreateBaseConfiguration(allProvidersEnabled: false);
+			config["ConnectionStrings:Default"] = $"Data Source={dbPath}";
+
+			var probe = new DatabaseReadyProbeHostedService();
+
+			using var host = CreateHostBuilder(config)
+				.ConfigureServices((_, services) =>
+				{
+					var startupServiceDescriptor = services.Single(static d =>
+						d.ServiceType == typeof(IHostedService) &&
+						string.Equals(d.ImplementationType?.Name, "OnStartupActionsExecutingService", StringComparison.Ordinal));
+
+					for (var i = services.Count - 1; i >= 0; i--)
+					{
+						if (services[i].ServiceType == typeof(IHostedService) && !ReferenceEquals(services[i], startupServiceDescriptor))
+						{
+							services.RemoveAt(i);
+						}
+					}
+
+					services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(provider =>
+					{
+						probe.Initialize(provider.GetRequiredService<IDbContextFactory<DatabaseContext>>());
+						return probe;
+					}));
+				})
+				.Build();
+
+			var hostedServices = host.Services.GetServices<IHostedService>().ToList();
+			await Assert.That(hostedServices[1]).IsAssignableTo<IHostedLifecycleService>();
+
+			await host.StartAsync();
+			try
+			{
+				await Assert.That(probe.GuildCountOnStart).IsEqualTo(0);
+			}
+			finally
+			{
+				await host.StopAsync();
+			}
+		}
+		finally
+		{
+			Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+			if (File.Exists(dbPath))
+			{
+				File.Delete(dbPath);
+			}
+		}
+	}
+
+	private sealed class DatabaseReadyProbeHostedService : IHostedService
+	{
+		private IDbContextFactory<DatabaseContext>? _dbContextFactory;
+
+		public int? GuildCountOnStart { get; private set; }
+
+		public void Initialize(IDbContextFactory<DatabaseContext> dbContextFactory)
+		{
+			this._dbContextFactory = dbContextFactory;
+		}
+
+		[SuppressMessage("Roslynator", "RCS1261:Resource can be disposed asynchronously", Justification = "Sqlite does not support async")]
+		public Task StartAsync(CancellationToken cancellationToken)
+		{
+			using var db = this._dbContextFactory!.CreateDbContext();
+			this.GuildCountOnStart = db.DiscordGuilds.AsNoTracking().Count();
+			return Task.CompletedTask;
+		}
+
+		public Task StopAsync(CancellationToken cancellationToken)
+		{
+			return Task.CompletedTask;
+		}
 	}
 
 	private static Dictionary<string, string?> CreateBaseConfiguration(bool allProvidersEnabled)
