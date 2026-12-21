@@ -19,6 +19,10 @@
         <DefineConstants>$(DefineConstants);OPENAPI_GENERATION</DefineConstants>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+        <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
+    </PropertyGroup>
+
     <Target Name="DefineOpenApiConstant" BeforeTargets="CoreCompile" Condition="'$(Configuration)' == 'Debug'">
         <PropertyGroup>
             <DefineConstants>$(DefineConstants);OPENAPI_GENERATION</DefineConstants>
