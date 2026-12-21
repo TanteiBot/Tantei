@@ -42,6 +42,23 @@ foreach ($encoding in 'br', 'gzip') {
     }
 }
 
+$openApiAssets = @($endpoints | Where-Object { $_.Route -eq 'openapi/v1.json' })
+if ($openApiAssets.Count -eq 0) {
+    $failures.Add("No openapi/v1.json endpoint found in static web assets manifest.")
+} else {
+    foreach ($encoding in 'br', 'gzip') {
+        if (-not ($openApiAssets | Where-Object { $_.Selectors | Where-Object { $_.Name -eq 'Content-Encoding' -and $_.Value -eq $encoding } })) {
+            $failures.Add("The openapi/v1.json endpoint has no precompressed $encoding variant.")
+        }
+    }
+}
+
+foreach ($forbiddenDll in 'Microsoft.AspNetCore.OpenApi.dll', 'Microsoft.OpenApi.dll') {
+    if (Test-Path -LiteralPath (Join-Path $PublishDirectory $forbiddenDll)) {
+        $failures.Add("$forbiddenDll must not be published in Release builds.")
+    }
+}
+
 if ($failures.Count -gt 0) {
     foreach ($failure in $failures) {
         Write-Host "::error::$failure"

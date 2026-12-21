@@ -89,6 +89,7 @@
                 ./nuget.config
                 ./LICENSE.md
                 ./tantei.service
+                ./src/Tantei.Client/openapi.json
                 (pkgs.lib.fileset.difference ./src ./src/Tantei.Client)
               ];
             };
@@ -103,7 +104,6 @@
               "-p:SkipSpaBuild=true"
               "-p:NuGetAudit=false"
               "-p:DisableGitVersionTask=true"
-              "-p:OpenApiGenerateDocuments=false"
             ];
 
             preBuild = ''
