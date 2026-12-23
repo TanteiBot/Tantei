@@ -3,13 +3,14 @@ calculation:
     release:
       increment: None
       label: '{BranchName ?? "dev"}'
+      mode: ContinuousDelivery
       regex: "(?<BranchName>.+)"
   commit-message-incrementing: Disabled
   increment: None
   is-main-branch: true
   is-release-branch: true
   label: '{BranchName ?? "dev"}'
-  mode: ContinuousDeployment
+  mode: ContinuousDelivery
   track-merge-message: false
 output:
   commit-date-format: o
