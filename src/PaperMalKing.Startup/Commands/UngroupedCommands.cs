@@ -79,7 +79,7 @@ internal sealed class UngroupedCommands(
 
 		var ownerIds = applicationOwnerService.OwnerIds;
 		var owners = ownerIds.Select(DiscordHelpers.ToDiscordMention).ToArray();
-		const string botVersion = GitVersionInformation.MajorMinorPatch;
+		const string botVersion = GitVersionInformation.SemVer;
 		var dotnetVersion = Environment.Version.ToString(3);
 		var netCordInfoVersion = typeof(GatewayClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 		var plusIndex = netCordInfoVersion.IndexOf('+', StringComparison.Ordinal);
