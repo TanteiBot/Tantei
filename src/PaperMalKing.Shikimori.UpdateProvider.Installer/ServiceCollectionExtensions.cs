@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PaperMalKing.Common;
 using PaperMalKing.Common.RateLimiters;
 using PaperMalKing.Database.Models.Shikimori;
 using PaperMalKing.Shikimori.UpdateProvider.Achievements;
@@ -93,6 +94,6 @@ public static class ServiceCollectionExtensions
 		serviceCollection.AddSingleton<ShikiUpdateProvider>();
 		serviceCollection.AddSingleton<BaseUpdateProvider>(static f => f.GetRequiredService<ShikiUpdateProvider>());
 		serviceCollection.AddHostedService(static f => f.GetRequiredService<ShikiUpdateProvider>());
-		serviceCollection.AddTransient<ShikiCommands>();
+		serviceCollection.RegisterApplicationCommandModule<ShikiCommands>();
 	}
 }

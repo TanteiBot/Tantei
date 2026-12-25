@@ -4,21 +4,22 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
+using NetCord;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models.MyAnimeList;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models;
 using PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.Search;
 using PaperMalKing.UpdatesProviders.Base.UpdateProvider;
+using User = PaperMalKing.MyAnimeList.Wrapper.Abstractions.Models.User;
 
 namespace PaperMalKing.MyAnimeList.UpdateProvider;
 
 internal static class MalFavoriteEmbeds
 {
-	public static async Task<IReadOnlyList<DiscordEmbedBuilder>> BuildAsync(
+	public static async Task<IReadOnlyList<EmbedProperties>> BuildAsync(
 		IReadOnlyList<EnrichedMalFavorite> favorites,
 		User user,
 		MalUser dbUser,
@@ -31,15 +32,15 @@ internal static class MalFavoriteEmbeds
 			await EnrichAsync(favorite, dbUser.Features, client, logger, cancellationToken);
 		}
 
-		var result = new List<DiscordEmbedBuilder>(favorites.Count);
+		var result = new List<EmbedProperties>(favorites.Count);
 		foreach (var favorite in favorites)
 		{
 			var eb = ToDiscordEmbedBuilder(favorite, dbUser);
-			eb.WithAuthor(user.Username, user.ProfileUrl, user.AvatarUrl);
+			eb.WithAuthor(new EmbedAuthorProperties { Name = user.Username, Url = user.ProfileUrl, IconUrl = user.AvatarUrl });
 			result.Add(eb);
 		}
 
-		return result.SortByThenBy(static f => f.Color.HasValue ? f.Color.Value.Value : DiscordColor.None.Value, static f => f.Title);
+		return result.SortByThenBy(static f => f.Color.RawValue, static f => f.Title ?? string.Empty);
 	}
 
 	private static async Task EnrichAsync(
@@ -111,16 +112,18 @@ internal static class MalFavoriteEmbeds
 		}
 	}
 
-	private static DiscordEmbedBuilder ToDiscordEmbedBuilder(EnrichedMalFavorite enriched, MalUser dbUser)
+	private static EmbedProperties ToDiscordEmbedBuilder(EnrichedMalFavorite enriched, MalUser dbUser)
 	{
 		var favorite = enriched.Favorite;
 		var added = enriched.Added;
 		var features = dbUser.Features;
-		var color = dbUser.Colors.Find(added
+		var storedColor = dbUser.Colors.Find(added
 			? static c => c.UpdateType == (byte)MalUpdateType.FavoriteAdded
-			: static c => c.UpdateType == (byte)MalUpdateType.FavoriteRemoved)?.ColorValue ?? (added ? Constants.MalGreen : Constants.MalRed);
+			: static c => c.UpdateType == (byte)MalUpdateType.FavoriteRemoved);
+		var defaultColor = added ? Constants.MalGreen : Constants.MalRed;
+		var color = storedColor is not null ? new Color(storedColor.ColorValue) : defaultColor;
 
-		var eb = new DiscordEmbedBuilder
+		var eb = new EmbedProperties
 		{
 			Url = favorite.NameUrl,
 		}.WithDescription($"{(added ? "Added" : "Removed")} favorite").WithColor(color);
@@ -154,7 +157,7 @@ internal static class MalFavoriteEmbeds
 		return eb;
 	}
 
-	private static void FillMedia(DiscordEmbedBuilder eb, BaseMalListFavorite favorite, EnrichedMalFavorite enriched, MalUserFeatures features)
+	private static void FillMedia(EmbedProperties eb, BaseMalListFavorite favorite, EnrichedMalFavorite enriched, MalUserFeatures features)
 	{
 		var anime = enriched.Anime;
 		var manga = enriched.Manga;
@@ -186,7 +189,7 @@ internal static class MalFavoriteEmbeds
 		MalMediaEmbeds.AddDescription(eb, "Synopsis", result?.Synopsis, features);
 	}
 
-	private static void AddBestKnownWork(DiscordEmbedBuilder eb, string fieldName, BestKnownWork? work, string? fallback)
+	private static void AddBestKnownWork(EmbedProperties eb, string fieldName, BestKnownWork? work, string? fallback)
 	{
 		if (work is null)
 		{
@@ -194,7 +197,7 @@ internal static class MalFavoriteEmbeds
 			return;
 		}
 
-		var link = Formatter.MaskedUrl(work.Title, new(work.Url));
+		var link = DiscordHelpers.MaskedUrl(work.Title, work.Url);
 		eb.AddField(fieldName, string.IsNullOrWhiteSpace(work.CharacterName) ? link : work.CharacterName + " from " + link, inline: true);
 	}
 }

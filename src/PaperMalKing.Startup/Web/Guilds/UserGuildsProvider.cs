@@ -1,7 +1,6 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using PaperMalKing.Startup.Web.Tokens;
 
@@ -33,7 +32,7 @@ public sealed class UserGuildsProvider(UserGuildsCache _userGuildsCache,
 			_userGuildsCache.Set(discordUserId, guilds);
 			return UserGuildsLookupResult.Found(guilds);
 		}
-		catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) && !cancellationToken.IsCancellationRequested)
+		catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, cancellationToken))
 		{
 			_logger.FailedToRefetchDiscordGuilds(ex, discordUserId);
 			return UserGuildsLookupResult.DiscordUnavailable;

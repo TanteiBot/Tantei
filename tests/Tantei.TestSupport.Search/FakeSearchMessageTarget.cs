@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.UpdatesProviders.Base.Search;
 
 namespace Tantei.TestSupport;
@@ -16,13 +16,13 @@ internal sealed class FakeSearchMessageTarget : IPickerMessageTarget
 
 	public List<PickerView> Edits { get; } = [];
 
-	public List<DiscordEmbedBuilder> Posts { get; } = [];
+	public List<EmbedProperties> Posts { get; } = [];
 
 	public Exception? PostException { get; init; }
 
 	public Exception? DeleteException { get; init; }
 
-	public Task SendPublicAsync(DiscordEmbedBuilder embed, CancellationToken cancellationToken = default)
+	public Task SendPublicAsync(EmbedProperties embed, CancellationToken cancellationToken = default)
 	{
 		this.Operations.Add(PostOperation);
 		this.Posts.Add(embed);

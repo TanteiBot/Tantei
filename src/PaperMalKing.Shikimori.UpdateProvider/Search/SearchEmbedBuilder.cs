@@ -2,7 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus.Entities;
+using NetCord.Rest;
+using PaperMalKing.Common;
 using PaperMalKing.Common.Enums;
 using PaperMalKing.Database.Models.Shikimori;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Media;
@@ -12,7 +13,7 @@ namespace PaperMalKing.Shikimori.UpdateProvider.Search;
 
 internal static class SearchEmbedBuilder
 {
-	public static DiscordEmbedBuilder Build<TMedia>(
+	public static EmbedProperties Build<TMedia>(
 		TMedia media,
 		ListEntryType type,
 		ShikiUserFeatures features,
@@ -23,7 +24,7 @@ internal static class SearchEmbedBuilder
 	{
 		ArgumentNullException.ThrowIfNull(media);
 
-		var eb = new DiscordEmbedBuilder()
+		var eb = new EmbedProperties()
 				 .WithUrl(media.Url)
 				 .WithColor(Constants.ShikiBlue)
 				 .WithShikiUpdateProviderFooter();

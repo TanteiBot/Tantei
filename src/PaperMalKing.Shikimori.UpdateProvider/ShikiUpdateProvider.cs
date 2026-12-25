@@ -3,11 +3,11 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using DSharpPlus.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.Threading;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Common.Enums;
 using PaperMalKing.Database;
@@ -121,7 +121,7 @@ internal sealed class ShikiUpdateProvider(ILogger<ShikiUpdateProvider> logger, I
 																   IReadOnlyList<ShikiAchievement> achievementUpdates,
 																   [EnumeratorCancellation] CancellationToken cancellationToken)
 	{
-		static DiscordEmbedBuilder FormatEmbed(ShikiUser dbUser, DiscordEmbedBuilder deb)
+		static EmbedProperties FormatEmbed(ShikiUser dbUser, EmbedProperties deb)
 		{
 			if (dbUser.Features.HasFlag(ShikiUserFeatures.Mention))
 			{

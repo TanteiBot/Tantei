@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
-using DSharpPlus.Entities;
+using NetCord.Rest;
 
 namespace PaperMalKing.Common;
 
@@ -115,18 +115,30 @@ public static partial class TypeExtensions
 		}
 	}
 
-	extension(DiscordEmbedBuilder eb)
+	extension(EmbedProperties embed)
 	{
-		public DiscordEmbedBuilder AddFieldIfPresent(string name, string? value, bool inline = false)
+		public EmbedProperties AddField(string name, string value, bool inline = false)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+			return embed.AddFields(new EmbedFieldProperties
+			{
+				Name = name,
+				Value = value,
+				Inline = inline,
+			});
+		}
+
+		public EmbedProperties AddFieldIfPresent(string name, string? value, bool inline = false)
 		{
 			ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
 			if (string.IsNullOrWhiteSpace(value))
 			{
-				return eb;
+				return embed;
 			}
 
-			return eb.AddField(name, value, inline);
+			return embed.AddField(name, value, inline);
 		}
 	}
 }

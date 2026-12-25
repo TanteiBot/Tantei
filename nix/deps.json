@@ -25,16 +25,6 @@
     "hash": "sha256-T5xhEiqWQSYGIQpxlfl0Nd8CXKEnfcYjSqe/0WVVN4k="
   },
   {
-    "pname": "DSharpPlus",
-    "version": "4.5.3",
-    "hash": "sha256-GuRYIPiAvtrNST8VRl5EbMjxmq9o6IT8+oThsMPA05U="
-  },
-  {
-    "pname": "DSharpPlus.SlashCommands",
-    "version": "4.5.3",
-    "hash": "sha256-Wvby/NVj6S8wua5DWIIAwx7K21C3beZzvbeu6tyodlM="
-  },
-  {
     "pname": "EntityFrameworkCore.Exceptions.Common",
     "version": "11.0.0",
     "hash": "sha256-06R2v0aJfSoT5Hk7uGO2USZDVT3AuFKaUH4E5mJLJkM="
@@ -246,6 +236,11 @@
   },
   {
     "pname": "Microsoft.Extensions.Configuration.Binder",
+    "version": "10.0.15",
+    "hash": "sha256-9AAXY881gvlRNGFBiddppVceQekY03k3hzZEgs/hXV4="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration.Binder",
     "version": "11.0.1",
     "hash": "sha256-uar9anjbQmV6MCCJMkBCkIZw13yLN1YDAVon7jYwzDk="
   },
@@ -445,9 +440,24 @@
     "hash": "sha256-VlgGDvgNZb7MeBbIZ4DE2Nn/j2aD9k6XqNHnASUSDr0="
   },
   {
-    "pname": "Newtonsoft.Json",
-    "version": "13.0.2",
-    "hash": "sha256-ESyjt/R7y9dDvvz5Sftozk+e/3Otn38bOcLGGh69Ot0="
+    "pname": "NetCord",
+    "version": "1.0.0-beta.32",
+    "hash": "sha256-OjQXvKLS+j9Pynmu8rTBxz7vJLER4ogCA1a32uVdw44="
+  },
+  {
+    "pname": "NetCord.Hosting",
+    "version": "1.0.0-beta.32",
+    "hash": "sha256-i5FEQM+F5sAUJp/YcpS/+JZsHQYGfz6fsRAjthQLsS0="
+  },
+  {
+    "pname": "NetCord.Hosting.Services",
+    "version": "1.0.0-beta.32",
+    "hash": "sha256-ztJrrUYRqyE1v29A4TsymumiL8SryaShCegTLUoIxiE="
+  },
+  {
+    "pname": "NetCord.Services",
+    "version": "1.0.0-beta.32",
+    "hash": "sha256-D5GBWYxbkWLYNvBQSTJOXqtrAHB+h8Qlpeba7K8pr6A="
   },
   {
     "pname": "Polly.Core",

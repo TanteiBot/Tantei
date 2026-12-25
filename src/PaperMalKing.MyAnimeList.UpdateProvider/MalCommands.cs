@@ -1,9 +1,9 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.SlashCommands;
-using DSharpPlus.SlashCommands.Attributes;
 using Microsoft.Extensions.Logging;
+using NetCord;
+using NetCord.Services.ApplicationCommands;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models.MyAnimeList;
 using PaperMalKing.MyAnimeList.UpdateProvider.Search;
@@ -16,99 +16,113 @@ using PaperMalKing.UpdatesProviders.Base.Search;
 
 namespace PaperMalKing.MyAnimeList.UpdateProvider;
 
-[SlashCommandGroup("mal", "Commands for interacting with MyAnimeList.net")]
-[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-[GuildOnly]
-[SlashRequireGuild]
-internal sealed class MalCommands : ApplicationCommandModule
+[SlashCommand("mal", "Commands for interacting with MyAnimeList.net", Contexts = [InteractionContextType.Guild])]
+internal sealed class MalCommands : ApplicationCommandModule<ApplicationCommandContext>
 {
-	[SlashCommandGroup("user", "Commands for managing user updates from MyAnimeList.net")]
-	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-	public sealed class MalUserCommands(MalUserService userService, ILogger<MalUserCommands> logger)
-		: BaseUpdateProviderUserCommandsModule<MalUserService, MalUser>(userService, logger)
+	[SubSlashCommand("user", "Commands for managing user updates from MyAnimeList.net")]
+	public sealed class MalUserCommands(
+		MalUserService userService,
+		ILogger<MalUserCommands> logger,
+		InteractionResponseState responseState)
+		: BaseUpdateProviderUserCommandsModule<MalUserService, MalUser>(userService, logger, responseState)
 	{
-		[SlashCommand("add", "Add your MyAnimeList account to being tracked")]
-		public override Task AddUserCommand(InteractionContext context, [Option(nameof(username), "Your username on MyAnimeList.net")] string? username = null) =>
-			base.AddUserCommand(context, username);
+		[SubSlashCommand("add", "Add your MyAnimeList account to being tracked")]
+		public override Task AddUserCommand([SlashCommandParameter(Name = "username", Description = "Your username on MyAnimeList.net")] string? username = null) =>
+			base.AddUserCommand(username);
 
-		[SlashCommand("remove", "Remove your MyAnimeList account updates from being tracked")]
-		public override Task RemoveUserCommand(InteractionContext context) => base.RemoveUserCommand(context);
+		[SubSlashCommand("remove", "Remove your MyAnimeList account updates from being tracked")]
+		public override Task RemoveUserCommand() => base.RemoveUserCommand();
 
-		[SlashCommand("list", "List accounts of all tracked user's on MyAnimeList in this server")]
-		public override Task ListUsersCommand(InteractionContext context) => base.ListUsersCommand(context);
+		[SubSlashCommand("list", "List accounts of all tracked users on MyAnimeList in this server")]
+		public override Task ListUsersCommand() => base.ListUsersCommand();
 
-		[SlashCommand("removehere", "Stop sending your updates to this server")]
-		public override Task RemoveUserHereCommand(InteractionContext context) => base.RemoveUserHereCommand(context);
+		[SubSlashCommand("removehere", "Stop sending your updates to this server")]
+		public override Task RemoveUserHereCommand() => base.RemoveUserHereCommand();
 	}
 
-	[SlashCommandGroup("features", "Manage your features for updates send from MyAnimeList.net")]
-	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-	public sealed class MalUserFeaturesCommands(BaseUserFeaturesService<MalUser, MalUserFeatures> userFeaturesService, ILogger<MalUserFeaturesCommands> logger)
-		: BaseUserFeaturesCommandsModule<MalUser, MalUserFeatures>(userFeaturesService, logger)
+	[SubSlashCommand("features", "Manage your features for updates sent from MyAnimeList.net")]
+	public sealed class MalUserFeaturesCommands(
+		BaseUserFeaturesService<MalUser, MalUserFeatures> userFeaturesService,
+		ILogger<MalUserFeaturesCommands> logger,
+		InteractionResponseState responseState)
+		: BaseUserFeaturesCommandsModule<MalUser, MalUserFeatures>(userFeaturesService, logger, responseState)
 	{
-		[SlashCommand("enable", "Enable features for your updates")]
-		public override Task EnableFeatureCommand(InteractionContext context,
-			[ChoiceProvider(typeof(EnumChoiceProvider<FeaturesChoiceProvider<MalUserFeatures>, MalUserFeatures>)),
-			Option("feature", "Feature to enable")]
-			string unparsedFeature) => base.EnableFeatureCommand(context, unparsedFeature);
+		[SubSlashCommand("enable", "Enable features for your updates")]
+		public override Task EnableFeatureCommand(
+			[SlashCommandParameter(Name = "feature", Description = "Feature to enable", ChoicesProviderType = typeof(EnumChoiceProvider<FeaturesChoiceProvider<MalUserFeatures>, MalUserFeatures>))]
+			string unparsedFeature) => base.EnableFeatureCommand(unparsedFeature);
 
-		[SlashCommand("disable", "Disable features for your updates")]
-		public override Task DisableFeatureCommand(InteractionContext context,
-			[ChoiceProvider(typeof(EnumChoiceProvider<FeaturesChoiceProvider<MalUserFeatures>, MalUserFeatures>)),
-			Option("feature", "Feature to enable")]
-			string unparsedFeature) => base.DisableFeatureCommand(context, unparsedFeature);
+		[SubSlashCommand("disable", "Disable features for your updates")]
+		public override Task DisableFeatureCommand(
+			[SlashCommandParameter(Name = "feature", Description = "Feature to disable", ChoicesProviderType = typeof(EnumChoiceProvider<FeaturesChoiceProvider<MalUserFeatures>, MalUserFeatures>))]
+			string unparsedFeature) => base.DisableFeatureCommand(unparsedFeature);
 
-		[SlashCommand("enabled", "Show features that are enabled for yourself")]
-		public override Task EnabledFeaturesCommand(InteractionContext context) => base.EnabledFeaturesCommand(context);
+		[SubSlashCommand("enabled", "Show features that are enabled for yourself")]
+		public override Task EnabledFeaturesCommand() => base.EnabledFeaturesCommand();
 
-		[SlashCommand("list", "Show all features that are available for updates from MyAnimeList.net")]
-		public override Task ListFeaturesCommand(InteractionContext context) => base.ListFeaturesCommand(context);
+		[SubSlashCommand("list", "Show all features that are available for updates from MyAnimeList.net")]
+		public override Task ListFeaturesCommand() => base.ListFeaturesCommand();
 	}
 
-	[SlashCommandGroup("search", "Search anime and manga on MyAnimeList.net")]
-	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-	public sealed class MalSearchCommands(MalSearchService searchService) : BotCommandsModule
+	[SubSlashCommand("search", "Search anime and manga on MyAnimeList.net")]
+	public sealed class MalSearchCommands(
+		MalSearchService searchService,
+		InteractionResponseState responseState) : BotCommandsModule(responseState)
 	{
 		protected override bool IsResponseVisibleOnlyForRequester => true;
 
-		[SlashCommand("anime", "Search anime on MyAnimeList.net")]
-		public Task SearchAnimeCommand(InteractionContext context,
-									   [Option("query", "Title of the anime to search for")] string query,
-									   [ChoiceProvider(typeof(EnumChoiceProvider<MediaTypeChoiceProvider<AnimeMediaType>, AnimeMediaType>)),
-										Option("type", "Media type to keep in the results")] string? unparsedMediaType = null) =>
-			searchService.SearchAnimeAsync(
-				DiscordSearchInvocation.Create(context),
+		[SubSlashCommand("anime", "Search anime on MyAnimeList.net")]
+		public async Task SearchAnimeCommand(
+			[SlashCommandParameter(Name = "query", Description = "Title of the anime to search for")] string query,
+			[SlashCommandParameter(Name = "type", Description = "Media type to keep in the results", ChoicesProviderType = typeof(EnumChoiceProvider<MediaTypeChoiceProvider<AnimeMediaType>, AnimeMediaType>))]
+			string? unparsedMediaType = null)
+		{
+			await this.DeferAsync();
+			await searchService.SearchAnimeAsync(
+				DiscordSearchInvocation.Create(this.Context),
 				query,
 				MediaTypeChoiceProvider<AnimeMediaType>.Parse(unparsedMediaType),
 				CancellationToken.None);
+		}
 
-		[SlashCommand("manga", "Search manga on MyAnimeList.net")]
-		public Task SearchMangaCommand(InteractionContext context,
-									   [Option("query", "Title of the manga to search for")] string query,
-									   [ChoiceProvider(typeof(EnumChoiceProvider<MediaTypeChoiceProvider<MangaMediaType>, MangaMediaType>)),
-										Option("type", "Media type to keep in the results")] string? unparsedMediaType = null) =>
-			searchService.SearchMangaAsync(
-				DiscordSearchInvocation.Create(context),
+		[SubSlashCommand("manga", "Search manga on MyAnimeList.net")]
+		public async Task SearchMangaCommand(
+			[SlashCommandParameter(Name = "query", Description = "Title of the manga to search for")] string query,
+			[SlashCommandParameter(Name = "type", Description = "Media type to keep in the results", ChoicesProviderType = typeof(EnumChoiceProvider<MediaTypeChoiceProvider<MangaMediaType>, MangaMediaType>))]
+			string? unparsedMediaType = null)
+		{
+			await this.DeferAsync();
+			await searchService.SearchMangaAsync(
+				DiscordSearchInvocation.Create(this.Context),
 				query,
 				MediaTypeChoiceProvider<MangaMediaType>.Parse(unparsedMediaType),
 				CancellationToken.None);
+		}
 	}
 
-	[SlashCommandGroup("colors", "Manage colors of your updates")]
-	[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-	public sealed class MalColorsCommands(ILogger<MalColorsCommands> logger, CustomColorService<MalUser, MalUpdateType> colorService)
-		: BaseColorsCommandsModule<MalUser, MalUpdateType>(logger, colorService)
+	[SubSlashCommand("colors", "Manage colors of your updates")]
+	public sealed class MalColorsCommands(
+		ILogger<MalColorsCommands> logger,
+		CustomColorService<MalUser, MalUpdateType> colorService,
+		InteractionResponseState responseState)
+		: BaseColorsCommandsModule<MalUser, MalUpdateType>(logger, colorService, responseState)
 	{
-		[SlashCommand("set", "Set color for update update")]
-		public override Task SetColor(InteractionContext context,
-									  [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>)), Option("updateType", "Type of update to set color for")] string unparsedUpdateType,
-									  [Option("color", "Color code in hex like #FFFFFF")] string colorValue) => base.SetColor(context, unparsedUpdateType, colorValue);
+		[SubSlashCommand("set", "Set color for update type")]
+		public override Task SetColor(
+			[SlashCommandParameter(Name = "update-type", Description = "Type of update to set color for", ChoicesProviderType = typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>))]
+			string unparsedUpdateType,
+			[SlashCommandParameter(Name = "color", Description = "Color code in hex like #FFFFFF")]
+			string colorValue) => base.SetColor(unparsedUpdateType, colorValue);
 
-		[SlashCommand("remove", "Restore default color for update type")]
-		public override Task RemoveColor(InteractionContext context, [ChoiceProvider(typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>)),
-																	  Option("updateType", "Type of update to set color for")] string unparsedUpdateType) => base.RemoveColor(context, unparsedUpdateType);
+		[SubSlashCommand("remove", "Restore default color for update type")]
+		public override Task RemoveColor(
+			[SlashCommandParameter(
+				Name = "update-type",
+				Description = "Type of update to restore default color for",
+				ChoicesProviderType = typeof(EnumChoiceProvider<ColorsChoiceProvider<MalUpdateType>, MalUpdateType>))]
+			string unparsedUpdateType) => base.RemoveColor(unparsedUpdateType);
 
-		[SlashCommand("list", "Lists your overriden types")]
-		public override Task ListOverridenColor(InteractionContext context) => base.ListOverridenColor(context);
+		[SubSlashCommand("list", "Lists your overridden types")]
+		public override Task ListOverridenColor() => base.ListOverridenColor();
 	}
 }

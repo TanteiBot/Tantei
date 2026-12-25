@@ -3,11 +3,11 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DSharpPlus.Entities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Primitives;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search.Tests;
 
@@ -66,7 +66,7 @@ public sealed class SearchPickerTests
 		await Assert.That(routed).IsTrue();
 		await Assert.That(interaction.Replacements).HasSingleItem();
 		await Assert.That(interaction.Replacements[0].Content).IsEqualTo("This search is no longer available. Run the command again.");
-		await Assert.That(interaction.Replacements[0].Rows).IsEmpty();
+		await Assert.That(interaction.Replacements[0].Components).IsEmpty();
 	}
 
 	[Test]
@@ -79,7 +79,7 @@ public sealed class SearchPickerTests
 		var opened = Open(picker, new FakePickerMessageTarget(), resultCount: 1);
 
 		await Assert.That(opened.View.Content).Contains("expired");
-		await Assert.That(opened.View.Rows).IsEmpty();
+		await Assert.That(opened.View.Components).IsEmpty();
 	}
 
 	[Test]
@@ -171,9 +171,9 @@ public sealed class SearchPickerTests
 
 		await picker.HandleAsync(interaction);
 
-		var select = (DiscordSelectComponent)interaction.Replacements.Single().Rows[0][0];
-		var page = (DiscordButtonComponent)interaction.Replacements.Single().Rows[1][1];
-		await Assert.That(select.Options).HasSingleItem();
+		var select = (StringMenuProperties)interaction.Replacements.Single().Components[0];
+		var page = ((ActionRowProperties)interaction.Replacements.Single().Components[1]).Cast<ButtonProperties>().ElementAt(1);
+		await Assert.That(select).HasSingleItem();
 		await Assert.That(page.Label).IsEqualTo("Page 2/2");
 	}
 
@@ -241,7 +241,7 @@ public sealed class SearchPickerTests
 
 		await Assert.That(target.Operations).IsEquivalentTo([PostOperation, EditOperation], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 		await Assert.That(target.Edits).HasSingleItem();
-		await Assert.That(target.Edits[0].Rows).IsEmpty();
+		await Assert.That(target.Edits[0].Components).IsEmpty();
 		await Assert.That(target.Edits[0].Content).Contains("couldn't post");
 	}
 
@@ -515,7 +515,7 @@ public sealed class SearchPickerTests
 		using var cache = new MemoryCache(new MemoryCacheOptions());
 		var picker = CreatePicker(cache, new FakeTimeProvider(Start));
 		var target = new FakePickerMessageTarget();
-		var built = new DiscordEmbedBuilder().WithTitle("Built");
+		var built = new EmbedProperties().WithTitle("Built");
 		var opened = OpenResults(picker, target, ResultWith(1, async (_, _) =>
 		{
 			await Task.Yield();
@@ -540,7 +540,7 @@ public sealed class SearchPickerTests
 		{
 			buildStarted.SetResult();
 			await allowBuild.Task;
-			return new DiscordEmbedBuilder();
+			return new EmbedProperties();
 		}));
 		var firstPick = picker.HandleAsync(Pick(opened.SearchId));
 		await buildStarted.Task;
@@ -568,7 +568,7 @@ public sealed class SearchPickerTests
 		{
 			buildStarted.SetResult();
 			await allowBuild.Task;
-			return new DiscordEmbedBuilder();
+			return new EmbedProperties();
 		}));
 		for (var minute = 0; minute < MinutesBeforeAbsoluteExpiry; minute++)
 		{
@@ -631,7 +631,7 @@ public sealed class SearchPickerTests
 		return new(SearchId, view);
 	}
 
-	private static SearchResult ResultWith(int id, Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> buildEmbed) => new(
+	private static SearchResult ResultWith(int id, Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>> buildEmbed) => new(
 		(uint)id,
 		$"Result {id.ToString(CultureInfo.InvariantCulture)}",
 		MatchRank.Contains,
@@ -656,7 +656,7 @@ public sealed class SearchPickerTests
 		$"Result {id.ToString(CultureInfo.InvariantCulture)}",
 		MatchRank.Contains,
 		"TV",
-		static (_, _) => Task.FromResult(new DiscordEmbedBuilder()));
+		static (_, _) => Task.FromResult(new EmbedProperties()));
 
 	private sealed record FakePickerInteraction(string CustomId) : IPickerInteraction
 	{
@@ -774,7 +774,7 @@ public sealed class SearchPickerTests
 
 		public List<PickerView> Edits { get; } = [];
 
-		public List<DiscordEmbedBuilder> Posts { get; } = [];
+		public List<EmbedProperties> Posts { get; } = [];
 
 		public Exception? PostException { get; init; }
 
@@ -841,7 +841,7 @@ public sealed class SearchPickerTests
 			this.CompletedEditCount++;
 		}
 
-		public async Task SendPublicAsync(DiscordEmbedBuilder embed, CancellationToken cancellationToken = default)
+		public async Task SendPublicAsync(EmbedProperties embed, CancellationToken cancellationToken = default)
 		{
 			this.Operations.Add(PostOperation);
 			this.Posts.Add(embed);

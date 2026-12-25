@@ -2,11 +2,12 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus;
-using DSharpPlus.Exceptions;
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetCord.Gateway;
+using NetCord.Rest;
 using PaperMalKing.Database;
 using PaperMalKing.Startup.Web;
 using PaperMalKing.Startup.Web.Tokens;
@@ -14,8 +15,14 @@ using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Services;
 
-internal sealed class UserCleanupService(ILogger<UserCleanupService> _logger, DiscordClient _discordClient, IDbContextFactory<DatabaseContext> _dbContextFactory, GeneralUserService _userService,
-										  DiscordOAuthTokenStore _tokenStore, IOptions<WebOptions> _webOptions, TimeProvider _timeProvider)
+internal sealed class UserCleanupService(
+	ILogger<UserCleanupService> _logger,
+	GatewayClient _gatewayClient,
+	IDbContextFactory<DatabaseContext> _dbContextFactory,
+	GeneralUserService _userService,
+	DiscordOAuthTokenStore _tokenStore,
+	IOptions<WebOptions> _webOptions,
+	TimeProvider _timeProvider)
 {
 	[SuppressMessage("Roslynator", "RCS1261:Resource can be disposed asynchronously", Justification = "Sqlite does not support async")]
 	public async Task ExecuteCleanupAsync()
@@ -27,16 +34,16 @@ internal sealed class UserCleanupService(ILogger<UserCleanupService> _logger, Di
 			var userId = discordUser.DiscordUserId;
 			foreach (var guildId in discordUser.Guilds.Select(x => x.DiscordGuildId))
 			{
-				if (!_discordClient.Guilds.TryGetValue(guildId, out var guild))
+				if (!_gatewayClient.Cache.Guilds.ContainsKey(guildId))
 				{
 					continue;
 				}
 
 				try
 				{
-					_ = await guild.GetMemberAsync(userId);
+					_ = await _gatewayClient.Rest.GetGuildUserAsync(guildId, userId);
 				}
-				catch (NotFoundException)
+				catch (RestException ex) when (ex.StatusCode is HttpStatusCode.NotFound)
 				{
 					await _userService.RemoveUserInGuildAsync(guildId, userId);
 				}

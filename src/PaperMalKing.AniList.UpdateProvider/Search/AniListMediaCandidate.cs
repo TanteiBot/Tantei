@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord.Rest;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.UpdatesProviders.Base.Search;
@@ -18,7 +18,7 @@ internal static class AniListMediaCandidate
 		SearchMedia media,
 		TitleLanguage titleLanguage,
 		ScoreFormat scoreFormat,
-		Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>> buildEmbed)
+		Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>> buildEmbed)
 	{
 		ArgumentNullException.ThrowIfNull(media);
 		ArgumentNullException.ThrowIfNull(buildEmbed);

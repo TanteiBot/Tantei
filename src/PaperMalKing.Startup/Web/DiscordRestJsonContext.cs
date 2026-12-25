@@ -3,13 +3,11 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
 
 namespace PaperMalKing.Startup.Web;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(IReadOnlyList<DiscordUserGuildsClient.PartialGuildPayload>))]
 [JsonSerializable(typeof(DiscordTokenRefreshService.TokenPayload))]
 [JsonSerializable(typeof(DiscordTokenRefreshService.ErrorPayload))]
 internal sealed partial class DiscordRestJsonContext : JsonSerializerContext;

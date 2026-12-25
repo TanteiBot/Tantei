@@ -6,9 +6,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DSharpPlus;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord;
+using NetCord.Rest;
 using PaperMalKing.AniList.UpdateProvider.CombinedResponses;
 using PaperMalKing.AniList.Wrapper.Abstractions;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models;
@@ -16,6 +16,7 @@ using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Interfaces;
 using PaperMalKing.Common;
 using PaperMalKing.Database.Models.AniList;
+using User = PaperMalKing.AniList.Wrapper.Abstractions.Models.User;
 
 namespace PaperMalKing.AniList.UpdateProvider;
 
@@ -48,13 +49,13 @@ internal static partial class Extensions
 	],
 	StringComparison.OrdinalIgnoreCase);
 
-	private static readonly DiscordColor[] Colors =
+	private static readonly Color[] Colors =
 	[
 		ProviderConstants.AniListBlue, ProviderConstants.AniListOrange, ProviderConstants.AniListGreen, ProviderConstants.AniListRed,
 		ProviderConstants.AniListPeach, ProviderConstants.AniListBlue,
 	];
 
-	private static readonly DiscordEmbedBuilder.EmbedFooter AniListFooter = new()
+	private static readonly EmbedFooterProperties AniListFooter = new()
 	{
 		Text = ProviderConstants.Name,
 		IconUrl = ProviderConstants.IconUrl,
@@ -111,9 +112,9 @@ internal static partial class Extensions
 		}
 	}
 
-	extension(DiscordEmbedBuilder eb)
+	extension(EmbedProperties eb)
 	{
-		public DiscordEmbedBuilder WithMediaTitle(IMediaTitleInfo media, TitleLanguage titleLanguage, AniListUserFeatures features)
+		public EmbedProperties WithMediaTitle(IMediaTitleInfo media, TitleLanguage titleLanguage, AniListUserFeatures features)
 		{
 			const int discordTitleLimit = 256;
 
@@ -146,9 +147,9 @@ internal static partial class Extensions
 			}
 		}
 
-		public DiscordEmbedBuilder WithAniListAuthor(User user) => eb.WithAuthor(user.Name, user.Url, user.Image?.ImageUrl);
+		public EmbedProperties WithAniListAuthor(User user) => eb.WithAuthor(new EmbedAuthorProperties { Name = user.Name, Url = user.Url, IconUrl = user.Image?.ImageUrl });
 
-		public DiscordEmbedBuilder EnrichWithMediaInfo(Media media, User? user, AniListUserFeatures features)
+		public EmbedProperties EnrichWithMediaInfo(Media media, User? user, AniListUserFeatures features)
 		{
 			var isAnime = media.Type == ListType.Anime;
 
@@ -157,7 +158,7 @@ internal static partial class Extensions
 				if (features.HasFlag(AniListUserFeatures.Studio))
 				{
 					var text = media.Studios.Nodes.Where(s => s.IsAnimationStudio)
-									.Select(studio => Formatter.MaskedUrl(studio.Name, new(studio.Url))).JoinToString();
+									.Select(studio => DiscordHelpers.MaskedUrl(studio.Name, studio.Url)).JoinToString();
 
 					eb.AddFieldIfPresent("Made by", text, inline: true);
 				}
@@ -168,7 +169,7 @@ internal static partial class Extensions
 
 					if (director is not null)
 					{
-						eb.AddField("Director", Formatter.MaskedUrl(director.Staff.Name.GetName(user?.Options.TitleLanguage ?? TitleLanguage.Default), new(director.Staff.Url)), inline: true);
+						eb.AddField("Director", DiscordHelpers.MaskedUrl(director.Staff.Name.GetName(user?.Options.TitleLanguage ?? TitleLanguage.Default), director.Staff.Url), inline: true);
 					}
 				}
 
@@ -182,7 +183,7 @@ internal static partial class Extensions
 					var text = media.Staff.Nodes
 									.Where(edge => !edge.Role.AsSpan().ContainsAny(IgnoredRoles)).Take(7)
 									.Select(edge =>
-										$"{Formatter.MaskedUrl(edge.Staff.Name.GetName(user?.Options.TitleLanguage ?? TitleLanguage.Default), new(edge.Staff.Url))} - {edge.Role}").JoinToString();
+										$"{DiscordHelpers.MaskedUrl(edge.Staff.Name.GetName(user?.Options.TitleLanguage ?? TitleLanguage.Default), edge.Staff.Url)} - {edge.Role}").JoinToString();
 
 					eb.AddFieldIfPresent("Made by", text, inline: true);
 				}
@@ -197,17 +198,17 @@ internal static partial class Extensions
 			return eb.EnrichWithTextInfo(media, features);
 		}
 
-		public DiscordEmbedBuilder EnrichWithTextInfo(IMediaTextInfo media, AniListUserFeatures features)
+		public EmbedProperties EnrichWithTextInfo(IMediaTextInfo media, AniListUserFeatures features)
 		{
 			if (features.HasFlag(AniListUserFeatures.Tags) && media.Tags is not [])
 			{
-				var fieldVal = media.Tags.OrderByDescending(t => t.Rank).Take(7).Select(t => t.IsSpoiler ? Formatter.Spoiler(t.Name) : t.Name).JoinToString();
+				var fieldVal = media.Tags.OrderByDescending(t => t.Rank).Take(7).Select(t => t.IsSpoiler ? DiscordHelpers.Spoiler(t.Name) : t.Name).JoinToString();
 				eb.AddFieldIfPresent("Tags", fieldVal, fieldVal.Length <= InlineFieldValueMaxLength);
 			}
 
 			if (features.HasFlag(AniListUserFeatures.Description) && !string.IsNullOrWhiteSpace(media.Description))
 			{
-				var mediaDescription = Formatter.Strip(NormalizeDescription(media.Description)).Trim().Truncate(DescriptionLimit);
+				var mediaDescription = DiscordHelpers.Strip(NormalizeDescription(media.Description)).Trim().Truncate(DescriptionLimit);
 
 				eb.AddFieldIfPresent("Description", mediaDescription, mediaDescription.Length <= InlineFieldValueMaxLength);
 			}
@@ -215,7 +216,7 @@ internal static partial class Extensions
 			return eb;
 		}
 
-		public DiscordEmbedBuilder WithTotalSubEntries(IMediaCountsInfo media)
+		public EmbedProperties WithTotalSubEntries(IMediaCountsInfo media)
 		{
 			var episodes = media.Episodes.GetValueOrDefault();
 			var chapters = media.Chapters.GetValueOrDefault();
@@ -246,13 +247,13 @@ internal static partial class Extensions
 			return eb;
 		}
 
-		public DiscordEmbedBuilder WithAniListFooter()
+		public EmbedProperties WithAniListFooter()
 		{
 			eb.Footer = AniListFooter;
 			return eb;
 		}
 
-		public DiscordEmbedBuilder AddSeyu(CharacterEdge[] characterNodes, TitleLanguage titleLanguage, AniListUserFeatures features)
+		public EmbedProperties AddSeyu(CharacterEdge[] characterNodes, TitleLanguage titleLanguage, AniListUserFeatures features)
 		{
 			if (!features.HasFlag(AniListUserFeatures.Seyu))
 			{
@@ -262,7 +263,7 @@ internal static partial class Extensions
 			var seyus = characterNodes.Where(static x => x.VoiceActors is not []).Select(x =>
 			{
 				var seyu = x.VoiceActors[0];
-				return Formatter.MaskedUrl(seyu.Name.GetName(titleLanguage), new(seyu.Url));
+				return DiscordHelpers.MaskedUrl(seyu.Name.GetName(titleLanguage), seyu.Url);
 			}).JoinToString();
 
 			eb.AddFieldIfPresent("Seyu", seyus);
@@ -288,13 +289,13 @@ internal static partial class Extensions
 		};
 	}
 
-	public static DiscordEmbedBuilder ToDiscordEmbedBuilder(this Review review, User user, AniListUser dbUser)
+	public static EmbedProperties ToDiscordEmbedBuilder(this Review review, User user, AniListUser dbUser)
 	{
-		var eb = new DiscordEmbedBuilder().WithAniListAuthor(user)
-										  .WithTitle($"New review on {review.Media.Title.GetTitle(user.Options.TitleLanguage)} ({review.Media.Format?.Humanize(LetterCasing.Sentence)})")
-										  .WithThumbnail(review.Media.Image?.ImageUrl).WithUrl(review.Url)
-										  .WithTimestamp(DateTimeOffset.FromUnixTimeSeconds(review.CreatedAtTimeStamp))
-										  .WithDescription(review.Summary);
+		var eb = new EmbedProperties().WithAniListAuthor(user)
+									  .WithTitle($"New review on {review.Media.Title.GetTitle(user.Options.TitleLanguage)} ({review.Media.Format?.Humanize(LetterCasing.Sentence)})")
+									  .WithThumbnail(review.Media.Image?.ImageUrl).WithUrl(review.Url)
+									  .WithTimestamp(DateTimeOffset.FromUnixTimeSeconds(review.CreatedAtTimeStamp))
+									  .WithDescription(review.Summary);
 
 		var color = dbUser.Colors.Find(static c => c.UpdateType == (byte)AniListUpdateType.ReviewCreated);
 
@@ -307,7 +308,7 @@ internal static partial class Extensions
 	}
 
 	[SuppressMessage("Major Code Smell", "S3358:Ternary operators should not be nested", Justification = "Nesting is done in string interpolation")]
-	public static DiscordEmbedBuilder ToDiscordEmbedBuilder(this ListActivity activity, MediaListEntry mediaListEntry, User user, AniListUser dbUser)
+	public static EmbedProperties ToDiscordEmbedBuilder(this ListActivity activity, MediaListEntry mediaListEntry, User user, AniListUser dbUser)
 	{
 		var features = dbUser.Features;
 		var isAnime = activity.Media.Type == ListType.Anime;
@@ -393,9 +394,9 @@ internal static partial class Extensions
 		return [.. favorites.Select(static x => new FavoriteIdType(x.Id, (byte)x.Type)).Order()];
 	}
 
-	public static DiscordEmbedBuilder CreateMediaBasedThumbnail(Media media, TitleLanguage titleLanguage, AniListUserFeatures features)
+	public static EmbedProperties CreateMediaBasedThumbnail(Media media, TitleLanguage titleLanguage, AniListUserFeatures features)
 	{
-		return new DiscordEmbedBuilder()
+		return new EmbedProperties()
 				 .WithUrl(media.Url)
 				 .WithMediaTitle(media, titleLanguage, features)
 				 .WithThumbnail(media.Image?.ImageUrl);

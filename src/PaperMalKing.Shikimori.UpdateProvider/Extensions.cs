@@ -5,9 +5,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DSharpPlus;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Common.Enums;
 using PaperMalKing.Common.Exceptions;
@@ -28,7 +28,7 @@ internal static partial class Extensions
 
 	private const int DescriptionLimit = 350;
 
-	private static readonly DiscordEmbedBuilder.EmbedFooter ShikiUpdateProviderFooter = new()
+	private static readonly EmbedFooterProperties ShikiUpdateProviderFooter = new()
 	{
 		Text = "Shikimori",
 		IconUrl = Constants.IconUrl,
@@ -42,7 +42,7 @@ internal static partial class Extensions
 		("читаю", ProgressType.InProgress),
 	];
 
-	private static readonly DiscordColor[] Colors =
+	private static readonly Color[] Colors =
 	[
 		Constants.ShikiBlue,
 		Constants.ShikiGreen,
@@ -53,17 +53,17 @@ internal static partial class Extensions
 
 	private static readonly CultureInfo RuCulture = CultureInfo.GetCultureInfo("ru-RU");
 
-	extension(DiscordEmbedBuilder builder)
+	extension(EmbedProperties builder)
 	{
-		public DiscordEmbedBuilder WithShikiAuthor(UserInfo user) => builder.WithAuthor(user.Nickname, user.Url, user.ImageUrl);
+		public EmbedProperties WithShikiAuthor(UserInfo user) => builder.WithAuthor(new EmbedAuthorProperties { Name = user.Nickname, Url = user.Url, IconUrl = user.ImageUrl });
 
-		public DiscordEmbedBuilder WithShikiUpdateProviderFooter()
+		public EmbedProperties WithShikiUpdateProviderFooter()
 		{
 			builder.Footer = ShikiUpdateProviderFooter;
 			return builder;
 		}
 
-		public DiscordEmbedBuilder WithShikiMediaTitle(string name, string? kind, string? status, ShikiUserFeatures features)
+		public EmbedProperties WithShikiMediaTitle(string name, string? kind, string? status, ShikiUserFeatures features)
 		{
 			var titleSb = new StringBuilder();
 			titleSb.Append(name);
@@ -80,7 +80,7 @@ internal static partial class Extensions
 			return builder.WithTitle(titleSb.ToString());
 		}
 
-		public DiscordEmbedBuilder WithThumbnailIfPresent(string? url)
+		public EmbedProperties WithThumbnailIfPresent(string? url)
 		{
 			if (!string.IsNullOrWhiteSpace(url) && string.IsNullOrWhiteSpace(builder.Thumbnail?.Url))
 			{
@@ -90,7 +90,7 @@ internal static partial class Extensions
 			return builder;
 		}
 
-		public DiscordEmbedBuilder AddDescription(string? description, ShikiUserFeatures features)
+		public EmbedProperties AddDescription(string? description, ShikiUserFeatures features)
 		{
 			if (!features.HasFlag(ShikiUserFeatures.Description) || string.IsNullOrWhiteSpace(description))
 			{
@@ -100,20 +100,20 @@ internal static partial class Extensions
 			return builder.AddFieldIfPresent("Description", NormalizeDescription(description));
 		}
 
-		public DiscordEmbedBuilder AddBestKnownWork(string fieldName, RelatedMedia? work, RelatedCharacter? character, ShikiUserFeatures features)
+		public EmbedProperties AddBestKnownWork(string fieldName, RelatedMedia? work, RelatedCharacter? character, ShikiUserFeatures features)
 		{
 			if (work is null || string.IsNullOrWhiteSpace(work.Url))
 			{
 				return builder;
 			}
 
-			var link = Formatter.MaskedUrl(work.GetNameOrAltName(features), new(work.Url));
+			var link = DiscordHelpers.MaskedUrl(work.GetNameOrAltName(features), work.Url);
 			var characterName = character?.GetNameOrAltName(features);
 			return builder.AddFieldIfPresent(fieldName, string.IsNullOrWhiteSpace(characterName) ? link : characterName + " from " + link,
 				inline: true);
 		}
 
-		public DiscordEmbedBuilder FillMediaFavourite(BaseMedia media, FavouriteEntry entry, ShikiUserFeatures features)
+		public EmbedProperties FillMediaFavourite(BaseMedia media, FavouriteEntry entry, ShikiUserFeatures features)
 		{
 			builder.WithUrl(media.Url ?? entry.Url).WithShikiMediaTitle(FavouriteName(media, entry, features), media.Kind, media.Status, features);
 			builder.AddFieldIfPresent("Total", TotalOf(media), inline: true);
@@ -137,7 +137,7 @@ internal static partial class Extensions
 			{
 				if (features.HasFlag(ShikiUserFeatures.Studio) && media is AnimeMedia anime)
 				{
-					var text = anime.Studios.Select(x => Formatter.MaskedUrl(x.Name, new(x.Url))).JoinToString();
+					var text = anime.Studios.Select(x => DiscordHelpers.MaskedUrl(x.Name, x.Url)).JoinToString();
 
 					builder.AddFieldIfPresent("Studio", text, inline: true);
 				}
@@ -148,7 +148,7 @@ internal static partial class Extensions
 
 					if (role is not null)
 					{
-						builder.AddField("Director", $"{Formatter.MaskedUrl(role.Person!.GetNameOrAltName(features), new(role.Person!.Url))}", inline: true);
+						builder.AddField("Director", $"{DiscordHelpers.MaskedUrl(role.Person!.GetNameOrAltName(features), role.Person!.Url)}", inline: true);
 					}
 				}
 			}
@@ -156,7 +156,7 @@ internal static partial class Extensions
 			{
 				if (features.HasFlag(ShikiUserFeatures.Publisher) && media is MangaMedia manga)
 				{
-					var text = manga.Publishers.Select(x => Formatter.MaskedUrl(x.Name, new(x.Url))).JoinToString();
+					var text = manga.Publishers.Select(x => DiscordHelpers.MaskedUrl(x.Name, x.Url)).JoinToString();
 					builder.AddFieldIfPresent("Publisher", text, inline: true);
 				}
 
@@ -168,7 +168,7 @@ internal static partial class Extensions
 							? x.RussianName.FirstOrDefault(y => !string.IsNullOrWhiteSpace(y)) ?? x.Name[0]
 							: x.Name.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? x.RussianName[0];
 
-						return $"{Formatter.MaskedUrl(x.Person!.GetNameOrAltName(features), new(x.Person!.Url))} - {nameOfRole}";
+						return $"{DiscordHelpers.MaskedUrl(x.Person!.GetNameOrAltName(features), x.Person!.Url)} - {nameOfRole}";
 					}).JoinToString();
 
 					builder.AddFieldIfPresent("Author", mangakas, inline: true);
@@ -266,7 +266,7 @@ internal static partial class Extensions
 		return res;
 	}
 
-	public static DiscordEmbedBuilder ToDiscordEmbed(this HistoryMedia history, UserInfo user, ShikiUser dbUser)
+	public static EmbedProperties ToDiscordEmbed(this HistoryMedia history, UserInfo user, ShikiUser dbUser)
 	{
 		static ProgressType CalculateProgressType(List<History> histories)
 		{
@@ -287,7 +287,7 @@ internal static partial class Extensions
 		var features = dbUser.Features;
 
 		var first = history.HistoryEntries[0];
-		var eb = new DiscordEmbedBuilder().WithTimestamp(first.CreatedAt).WithShikiAuthor(user).WithColor(Constants.ShikiBlue);
+		var eb = new EmbedProperties().WithTimestamp(first.CreatedAt).WithShikiAuthor(user).WithColor(Constants.ShikiBlue);
 		var desc = history.HistoryEntries.Select(h => h.Description).JoinToString("; ").StripHtml().ToSentenceCase(RuCulture);
 		eb.WithDescription(desc);
 		var target = history.HistoryEntries.Find(x => x.Target is not null)?.Target;
@@ -359,15 +359,17 @@ internal static partial class Extensions
 		return eb;
 	}
 
-	public static DiscordEmbedBuilder ToDiscordEmbed(this EnrichedFavourite favourite, UserInfo user, bool added, ShikiUser dbUser)
+	public static EmbedProperties ToDiscordEmbed(this EnrichedFavourite favourite, UserInfo user, bool added, ShikiUser dbUser)
 	{
 		var features = dbUser.Features;
-		var color = dbUser.Colors.Find(added
+		var storedColor = dbUser.Colors.Find(added
 			? static c => c.UpdateType == (byte)ShikiUpdateType.FavoriteAdded
-			: static c => c.UpdateType == (byte)ShikiUpdateType.FavoriteRemoved)?.ColorValue ?? (added ? Constants.ShikiGreen : Constants.ShikiRed);
+			: static c => c.UpdateType == (byte)ShikiUpdateType.FavoriteRemoved);
+		var defaultColor = added ? Constants.ShikiGreen : Constants.ShikiRed;
+		var color = storedColor is not null ? new Color(storedColor.ColorValue) : defaultColor;
 
 		var entry = favourite.FavouriteEntry;
-		var eb = new DiscordEmbedBuilder().WithDescription($"{(added ? "Added" : "Removed")} favourite").WithShikiAuthor(user).WithColor(color);
+		var eb = new EmbedProperties().WithDescription($"{(added ? "Added" : "Removed")} favourite").WithShikiAuthor(user).WithColor(color);
 
 		if (favourite.Media is { } media)
 		{
@@ -392,16 +394,21 @@ internal static partial class Extensions
 		return eb.WithThumbnailIfPresent(entry.ImageUrl);
 	}
 
-	public static DiscordEmbedBuilder ToDiscordEmbed(this ShikiAchievement achievement, UserInfo user, ShikiUserFeatures features)
+	public static EmbedProperties ToDiscordEmbed(this ShikiAchievement achievement, UserInfo user, ShikiUserFeatures features)
 	{
 		const string baseUrl = $"{Wrapper.Abstractions.Constants.BaseUrl}/achievements/";
-		var eb = new DiscordEmbedBuilder
+		var eb = new EmbedProperties
 		{
 			Title = features.HasFlag(ShikiUserFeatures.Russian) ? achievement.TitleRussian : achievement.TitleEnglish,
 			Description = (features.HasFlag(ShikiUserFeatures.Russian) ? achievement.TextRussian : achievement.TextEnglish) ?? "",
-			Color = achievement.BorderColor,
 			Url = baseUrl + achievement.Id,
-		}.WithThumbnail(achievement.Image).WithShikiAuthor(user);
+		}.WithThumbnail(achievement.Image.ToString()).WithShikiAuthor(user);
+
+		if (achievement.BorderColor is { } borderColor)
+		{
+			eb.Color = borderColor;
+		}
+
 		if (achievement.HumanName is not null)
 		{
 			eb.AddField(achievement.HumanName, $"Level {achievement.Level:D}");
@@ -473,13 +480,13 @@ internal static partial class Extensions
 		return [.. favorites.Select(static x => new FavoriteIdType(x.Id, (byte)x.GenericType![0])).Order()];
 	}
 
-	public static async Task<UpdateContents> CreateUpdateFromEmbedAsync(DiscordEmbedBuilder embedBuilder, IShikiClient shikiClient, CancellationToken cancellationToken)
+	public static async Task<UpdateContents> CreateUpdateFromEmbedAsync(EmbedProperties embed, IShikiClient shikiClient, CancellationToken cancellationToken)
 	{
 		List<UpdateFile> updateFiles = [];
 
-		if (!string.IsNullOrWhiteSpace(embedBuilder.Author?.IconUrl))
+		if (!string.IsNullOrWhiteSpace(embed.Author?.IconUrl))
 		{
-			var file = await shikiClient.GetImageContentAsync(embedBuilder.Author.IconUrl, cancellationToken);
+			var file = await shikiClient.GetImageContentAsync(embed.Author.IconUrl, cancellationToken);
 			if (file is not null and not [])
 			{
 				const string filename = $"author.{UserInfo.ImageFormat}";
@@ -489,13 +496,13 @@ internal static partial class Extensions
 					Content = file,
 				});
 
-				embedBuilder.Author.IconUrl = Formatter.AttachedImageUrl(filename);
+				embed.Author.IconUrl = DiscordHelpers.AttachedImageUrl(filename);
 			}
 		}
 
-		if (!string.IsNullOrWhiteSpace(embedBuilder.Thumbnail?.Url))
+		if (!string.IsNullOrWhiteSpace(embed.Thumbnail?.Url))
 		{
-			var file = await shikiClient.GetImageContentAsync(embedBuilder.Thumbnail.Url, cancellationToken);
+			var file = await shikiClient.GetImageContentAsync(embed.Thumbnail.Url, cancellationToken);
 			if (file is not null and not [])
 			{
 				const string filename = $"thumbnail.{HistoryTarget.ImageFormat}";
@@ -505,13 +512,13 @@ internal static partial class Extensions
 					Content = file,
 				});
 
-				embedBuilder.Thumbnail.Url = Formatter.AttachedImageUrl(filename);
+				embed.Thumbnail.Url = DiscordHelpers.AttachedImageUrl(filename);
 			}
 		}
 
 		return new()
 		{
-			EmbedBuilder = embedBuilder,
+			Embed = embed,
 			Files = updateFiles is not [] ? [.. updateFiles] : [],
 		};
 	}

@@ -119,6 +119,7 @@
               static class GitVersionInformation
               {
                   public const string MajorMinorPatch = "${botVersion}";
+                  public const string SemVer = "${botVersion}";
                   public const string ShortSha = "${shortRev}";
                   public const string CommitDate = "${commitDateIso}";
               }

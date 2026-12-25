@@ -3,70 +3,88 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus;
-using DSharpPlus.Entities;
-using DSharpPlus.EventArgs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NetCord;
+using NetCord.Gateway;
 using PaperMalKing.Database;
 using PaperMalKing.Startup.Data;
 using PaperMalKing.Startup.Exceptions;
+using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Services;
 
-internal sealed class UpdatePublishingService
+internal sealed class UpdatePublishingService(
+	ILogger<UpdatePublishingService> _logger,
+	GatewayClient _gatewayClient,
+	IDbContextFactory<DatabaseContext> _dbContextFactory,
+	UpdateProvidersConfigurationService _updateProvidersConfigurationService,
+	ILoggerFactory _loggerFactory)
 {
-	private readonly ILogger<UpdatePublishingService> _logger;
-	private readonly DiscordClient _discordClient;
-	private readonly IDbContextFactory<DatabaseContext> _dbContextFactory;
-	private readonly UpdateProvidersConfigurationService _updateProvidersConfigurationService;
-	private readonly ILoggerFactory _loggerFactory;
 	private readonly ConcurrentDictionary<ulong, UpdatePoster> _updatePosters = new();
-
-	public UpdatePublishingService(ILogger<UpdatePublishingService> logger, DiscordClient discordClient, IDbContextFactory<DatabaseContext> dbContextFactory,
-								   UpdateProvidersConfigurationService updateProvidersConfigurationService, ILoggerFactory loggerFactory)
-	{
-		this._logger = logger;
-		this._discordClient = discordClient;
-		this._dbContextFactory = dbContextFactory;
-		this._updateProvidersConfigurationService = updateProvidersConfigurationService;
-		this._loggerFactory = loggerFactory;
-		this._discordClient.GuildDownloadCompleted += this.DiscordClientOnGuildDownloadCompletedAsync;
-	}
+	private int _initialized;
 
 	[SuppressMessage("Roslynator", "RCS1261:Resource can be disposed asynchronously", Justification = "Sqlite does not support async")]
-	private Task DiscordClientOnGuildDownloadCompletedAsync(DiscordClient sender, GuildDownloadCompletedEventArgs e)
+	public async Task InitializeAsync(CancellationToken cancellationToken)
 	{
-		_ = Task.Run(async () =>
+		if (Interlocked.Exchange(ref this._initialized, 1) != 0)
 		{
-			using var db = this._dbContextFactory.CreateDbContext();
-			this._logger.StartingQueryingPostingChannels();
-			foreach (var guild in db.DiscordGuilds.TagWith("Query guild to save posting channels").TagWithCallSite().AsNoTracking().ToArray())
+			return;
+		}
+
+		Database.Models.DiscordGuild[] guilds;
+		using (var db = _dbContextFactory.CreateDbContext())
+		{
+			guilds = db.DiscordGuilds.TagWith("Query guild to save posting channels").TagWithCallSite().AsNoTracking().ToArray();
+		}
+
+		_logger.StartingQueryingPostingChannels();
+		foreach (var guild in guilds)
+		{
+			_logger.TryingToGetGuildWithId(guild.DiscordGuildId);
+			if (!_gatewayClient.Cache.Guilds.TryGetValue(guild.DiscordGuildId, out var discordGuild))
 			{
-				this._logger.TryingToGetGuildWithId(guild.DiscordGuildId);
-				var discordGuild = e.Guilds[guild.DiscordGuildId];
-				this._logger.LoadedGuild(discordGuild);
-				// Consider removing unnecessary null coalescing (??) since the left-hand value is statically known not to be null
-				var channel = discordGuild.GetChannel(guild.PostingChannelId) ??
-							  (await discordGuild.GetChannelsAsync()).FirstOrDefault(ch => ch.Id == guild.PostingChannelId);
-				this._logger.LoadedChannelInGuild(channel, discordGuild);
-				if (channel is not null)
+				_logger.GuildNotFoundInCache(guild.DiscordGuildId);
+				continue;
+			}
+
+			_logger.LoadedGuild(discordGuild);
+			TextChannel? channel = discordGuild.Channels.TryGetValue(guild.PostingChannelId, out var cachedChannel)
+				? cachedChannel as TextChannel
+				: null;
+
+			if (channel is null)
+			{
+				try
 				{
-					this.AddChannel(channel);
+					channel = await _gatewayClient.Rest.GetChannelAsync(guild.PostingChannelId, cancellationToken: cancellationToken) as TextChannel;
+				}
+				catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, cancellationToken))
+				{
+					_logger.FailedToResolvePostingChannel(ex, guild.DiscordGuildId, guild.PostingChannelId);
+					continue;
 				}
 			}
 
-			foreach (var provider in this._updateProvidersConfigurationService.Providers.Values)
+			_logger.LoadedChannelInGuild(channel, discordGuild);
+			if (channel is not null)
 			{
-				provider.UpdateFoundEvent += this.PublishUpdatesAsync;
-				provider.StartOrRestartAfter(TimeSpan.FromSeconds(5));
+				this.AddChannel(channel);
 			}
+			else
+			{
+				_logger.PostingChannelCouldNotBeResolved(guild.DiscordGuildId, guild.PostingChannelId);
+			}
+		}
 
-			this._logger.EndedQueryingPostingChannels();
-			this._discordClient.GuildDownloadCompleted -= this.DiscordClientOnGuildDownloadCompletedAsync;
-		}).ContinueWith(task => this._logger.LoadingChannelsToPostFailed(task.Exception), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Current);
-		return Task.CompletedTask;
+		foreach (var provider in _updateProvidersConfigurationService.Providers.Values)
+		{
+			provider.UpdateFoundEvent += this.PublishUpdatesAsync;
+			provider.StartOrRestartAfter(TimeSpan.FromSeconds(5));
+		}
+
+		_logger.EndedQueryingPostingChannels();
 	}
 
 	public void RemoveChannel(ulong id)
@@ -81,12 +99,11 @@ internal sealed class UpdatePublishingService
 		}
 	}
 
-	public bool AddChannel(DiscordChannel channel) => this._updatePosters.TryAdd(channel.Id, new(this._loggerFactory.CreateLogger<UpdatePoster>(), channel));
+	public bool AddChannel(TextChannel channel) => this._updatePosters.TryAdd(channel.Id, new(_loggerFactory.CreateLogger<UpdatePoster>(), channel));
 
-	public void UpdateChannel(ulong key, DiscordChannel updatedValue)
+	public void UpdateChannel(ulong key, TextChannel updatedValue)
 	{
 		this.RemoveChannel(key);
-
 		this.AddChannel(updatedValue);
 	}
 

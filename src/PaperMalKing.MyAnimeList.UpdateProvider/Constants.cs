@@ -1,7 +1,7 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord;
 
 namespace PaperMalKing.MyAnimeList.UpdateProvider;
 
@@ -22,13 +22,13 @@ internal static class Constants
 	/// </summary>
 	public const string FavIcon = "https://cdn.myanimelist.net/images/MalAppIcon_180px.png";
 
-	public static readonly DiscordColor MalGreen = new("#2db039");
+	public static readonly Color MalGreen = new(0x2DB039);
 
-	public static readonly DiscordColor MalBlue = new("#26448f");
+	public static readonly Color MalBlue = new(0x26448F);
 
-	public static readonly DiscordColor MalYellow = new("#f9d457");
+	public static readonly Color MalYellow = new(0xF9D457);
 
-	public static readonly DiscordColor MalRed = new("#a12f31");
+	public static readonly Color MalRed = new(0xA12F31);
 
-	public static readonly DiscordColor MalGrey = new("#c3c3c3");
+	public static readonly Color MalGrey = new(0xC3C3C3);
 }

@@ -2,8 +2,8 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus.Entities;
 using Humanizer;
+using NetCord.Rest;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search;
 
@@ -12,16 +12,16 @@ internal static class SearchEmbedExtensions
 	private const int AuthorNameLimit = 256;
 	private const int UrlLimit = 2048;
 
-	public static DiscordEmbedBuilder WithRequestedByAuthor(this DiscordEmbedBuilder builder, string requesterDisplayName, string? avatarUrl)
+	public static EmbedProperties WithRequestedByAuthor(this EmbedProperties embed, string requesterDisplayName, string? avatarUrl)
 	{
-		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(embed);
 		ArgumentException.ThrowIfNullOrWhiteSpace(requesterDisplayName);
-		builder.Author = new()
+		embed.Author = new()
 		{
 			Name = $"Requested by {requesterDisplayName}".Truncate(AuthorNameLimit),
 			IconUrl = IsValidAvatarUrl(avatarUrl) ? avatarUrl : null,
 		};
-		return builder;
+		return embed;
 	}
 
 	private static bool IsValidAvatarUrl([NotNullWhen(true)] string? url) => !string.IsNullOrWhiteSpace(url) && url.Length <= UrlLimit;

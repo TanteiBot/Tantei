@@ -2,130 +2,117 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.Entities;
-using DSharpPlus.SlashCommands;
-using DSharpPlus.SlashCommands.Attributes;
 using Microsoft.Extensions.Logging;
+using NetCord;
+using NetCord.Services.ApplicationCommands;
 using PaperMalKing.Common;
 using PaperMalKing.Common.Attributes;
-using PaperMalKing.Common.Exceptions;
-using PaperMalKing.Startup.Exceptions;
 using PaperMalKing.Startup.Services;
 using PaperMalKing.UpdatesProviders.Base;
 
 namespace PaperMalKing.Startup.Commands;
 
-[SlashCommandGroup("sm", "Commands for managing server")]
-[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
+[SlashCommand("sm", "Commands for managing server", Contexts = [InteractionContextType.Guild], DefaultGuildPermissions = Permissions.ManageGuild)]
 [OwnerOrPermissions(Permissions.ManageGuild)]
-[GuildOnly]
-[SlashRequireGuild]
-internal sealed class GuildManagementCommands(GuildManagementService managementService, GeneralUserService userService, ILogger<GuildManagementCommands> logger) : BotCommandsModule
+internal sealed class GuildManagementCommands(
+	GuildManagementService managementService,
+	GeneralUserService userService,
+	ILogger<GuildManagementCommands> logger,
+	InteractionResponseState responseState) : BotCommandsModule(responseState)
 {
 	protected override bool IsResponseVisibleOnlyForRequester => false;
 
-	[SlashCommand("set", "Sets channel to post updates to")]
-	public async Task SetChannelCommand(InteractionContext context, [Option(nameof(channel), "Channel updates should be posted", autocomplete: false)] DiscordChannel? channel = null)
+	[SubSlashCommand("set", "Sets channel to post updates to")]
+	public async Task SetChannelCommand([SlashCommandParameter(Name = "channel", Description = "Channel updates should be posted")] TextGuildChannel? channel = null)
 	{
-		using var logScope = CreateLoggerScope(logger, context);
-		channel ??= context.Channel;
-		if (channel.IsCategory || channel.IsThread)
+		await this.DeferAsync();
+		using var logScope = CreateLoggerScope(logger, this.Context);
+		var targetChannel = await this.TryResolveWritableChannelAsync(channel);
+		if (targetChannel is null)
 		{
-			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("You cant set posting channel to category or to a thread"));
 			return;
 		}
 
-		try
-		{
-			var perms = channel.PermissionsFor(context.Guild.CurrentMember);
-			if (!perms.HasPermission(Permissions.SendMessages))
-			{
-				await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed(
-								 $"Bot wouldn't be able to send updates to channel {channel} because it lacks permission to send messages",
-								 "Permissions error"));
-			}
-
-			await managementService.SetChannelAsync(channel.GuildId!.Value, channel.Id);
-			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed($"Successfully set {channel}"));
-		}
-		catch (Exception ex)
-		{
-			var embed = ex is GuildManagementException ? EmbedTemplate.ErrorEmbed(ex.FullMessage) : EmbedTemplate.UnknownErrorEmbed;
-			await context.EditResponseAsync(embed: embed);
-			throw;
-		}
+		await managementService.SetChannelAsync(targetChannel.GuildId, targetChannel.Id);
+		await this.EditResponseAsync(EmbedTemplate.SuccessEmbed($"Successfully set <#{targetChannel.Id}>"));
 	}
 
-	[SlashCommand("update", "Updates channel where updates are posted")]
-	public async Task UpdateChannelCommand(InteractionContext context, [Option(nameof(channel), "New channel where updates should be posted")] DiscordChannel? channel = null)
+	[SubSlashCommand("update", "Updates channel where updates are posted")]
+	public async Task UpdateChannelCommand([SlashCommandParameter(Name = "channel", Description = "New channel where updates should be posted")] TextGuildChannel? channel = null)
 	{
-		using var logScope = CreateLoggerScope(logger, context);
-		channel ??= context.Channel;
-		if (channel.IsCategory || channel.IsThread)
+		await this.DeferAsync();
+		using var logScope = CreateLoggerScope(logger, this.Context);
+		var targetChannel = await this.TryResolveWritableChannelAsync(channel);
+		if (targetChannel is null)
 		{
-			await context.EditResponseAsync(EmbedTemplate.ErrorEmbed("You cant set posting channel to category or to a thread"));
 			return;
 		}
 
-		try
-		{
-			var perms = channel.PermissionsFor(context.Guild.CurrentMember);
-			if (!perms.HasPermission(Permissions.SendMessages))
-			{
-				await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed(
-								 $"Bot wouldn't be able to send updates to channel {channel} because it lacks permission to send messages",
-								 "Permissions error"));
-			}
-
-			await managementService.UpdateChannelAsync(channel.GuildId!.Value, channel.Id);
-			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed($"Successfully updated to {channel}"));
-		}
-		catch (Exception ex)
-		{
-			var embed = ex is GuildManagementException ? EmbedTemplate.ErrorEmbed(ex.FullMessage) : EmbedTemplate.UnknownErrorEmbed;
-			await context.EditResponseAsync(embed: embed);
-			throw;
-		}
+		await managementService.UpdateChannelAsync(targetChannel.GuildId, targetChannel.Id);
+		await this.EditResponseAsync(EmbedTemplate.SuccessEmbed($"Successfully updated to <#{targetChannel.Id}>"));
 	}
 
-	[SlashCommand("removeserver", "Remove this server from being tracked")]
-	public async Task RemoveGuildCommand(InteractionContext context)
+	[SubSlashCommand("removeserver", "Remove this server from being tracked")]
+	public async Task RemoveGuildCommand()
 	{
-		using var logScope = CreateLoggerScope(logger, context);
-		try
-		{
-			await managementService.RemoveGuildAsync(context.Guild.Id);
-			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed("Successfully removed this server from being tracked"));
-		}
-		catch (Exception ex)
-		{
-			var embed = ex is GuildManagementException ? EmbedTemplate.ErrorEmbed(ex.FullMessage) : EmbedTemplate.UnknownErrorEmbed;
-			await context.EditResponseAsync(embed: embed);
-			throw;
-		}
+		await this.DeferAsync();
+		using var logScope = CreateLoggerScope(logger, this.Context);
+		await managementService.RemoveGuildAsync(this.Context.Guild!.Id);
+		await this.EditResponseAsync(EmbedTemplate.SuccessEmbed("Successfully removed this server from being tracked"));
 	}
 
-	[SlashCommand("forceremoveuserById", "Remove this user from being tracked in this server")]
-	public async Task ForceRemoveUserCommand(InteractionContext context, [Option(nameof(userId), "Discord user's id which should be to removed from being tracked")] long userId)
+	[SubSlashCommand("force-remove-user-by-id", "Remove this user from being tracked in this server")]
+	public async Task ForceRemoveUserCommand([SlashCommandParameter(Name = "user-id", Description = "Discord user's id which should be removed from being tracked")] string userId)
 	{
-		using var logScope = CreateLoggerScope(logger, context);
-		try
+		await this.DeferAsync();
+		using var logScope = CreateLoggerScope(logger, this.Context);
+		if (!ulong.TryParse(userId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedUserId))
 		{
-			await userService.RemoveUserInGuildAsync(context.Guild.Id, (ulong)userId);
-			await context.EditResponseAsync(embed: EmbedTemplate.SuccessEmbed(string.Create(
-				CultureInfo.InvariantCulture,
-				$"Successfully removed {userId} this server from being tracked")));
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed($"'{userId}' is not a valid user ID."));
+			return;
 		}
-		catch (Exception ex)
-		{
-			var embed = ex is GuildManagementException ? EmbedTemplate.ErrorEmbed(ex.FullMessage) : EmbedTemplate.UnknownErrorEmbed;
-			await context.EditResponseAsync(embed: embed);
-			throw;
-		}
+
+		await userService.RemoveUserInGuildAsync(this.Context.Guild!.Id, parsedUserId);
+		await this.EditResponseAsync(EmbedTemplate.SuccessEmbed($"Successfully removed {parsedUserId.ToString(CultureInfo.InvariantCulture)} from being tracked in this server"));
 	}
 
-	[SlashCommand("forceremoveuser", "Remove this user from being tracked in this server")]
-	public Task ForceRemoveUserCommand(InteractionContext context, [Option(nameof(user), "Discord user to remove from being tracked")] DiscordUser user)
-		=> this.ForceRemoveUserCommand(context, (long)user.Id);
+	[SubSlashCommand("forceremoveuser", "Remove this user from being tracked in this server")]
+	public Task ForceRemoveUserCommand([SlashCommandParameter(Name = "user", Description = "Discord user to remove from being tracked")] User user)
+		=> this.ForceRemoveUserCommand(user.Id.ToString(CultureInfo.InvariantCulture));
+
+	private async Task<TextGuildChannel?> TryResolveWritableChannelAsync(TextGuildChannel? channel)
+	{
+		var targetChannel = channel ?? this.Context.Channel as TextGuildChannel;
+		if (targetChannel is null)
+		{
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed("You can't set posting channel to category or to a thread"));
+			return null;
+		}
+
+		if (!await this.CanSendMessagesAsync(targetChannel))
+		{
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed(
+				$"Bot wouldn't be able to send updates to channel <#{targetChannel.Id}> because it lacks permission to send messages",
+				"Permissions error"));
+			return null;
+		}
+
+		return targetChannel;
+	}
+
+	private async Task<bool> CanSendMessagesAsync(TextGuildChannel targetChannel)
+	{
+		var guild = this.Context.Guild ?? (this.Context.Client.Cache.Guilds.TryGetValue(targetChannel.GuildId, out var cachedGuild) ? cachedGuild : null);
+		if (guild is null)
+		{
+			return false;
+		}
+
+		var botId = this.Context.Client.Cache.User?.Id ?? (await this.Context.Client.Rest.GetCurrentUserAsync()).Id;
+		var botMember = guild.Users.TryGetValue(botId, out var cachedMember)
+			? cachedMember
+			: await this.Context.Client.Rest.GetGuildUserAsync(guild.Id, botId);
+		var perms = botMember.GetChannelPermissions(guild, targetChannel);
+		return perms.HasFlag(Permissions.Administrator) || perms.HasFlag(Permissions.SendMessages);
+	}
 }

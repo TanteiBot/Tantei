@@ -3,7 +3,6 @@
 
 using System.Net;
 using System.Security.Claims;
-using DSharpPlus;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -12,7 +11,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NetCord;
 using PaperMalKing.Api;
+using PaperMalKing.Common;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web;
 using PaperMalKing.Startup.Web.Guilds;
@@ -57,7 +58,7 @@ public sealed class InviteEndpointTests
 	public async Task GuildMissingFromInvitableListRedirectsToMeWithNotInvitable()
 	{
 		await using var host = await InviteHost.StartAsync(InviteMode.Public,
-			UserGuildsLookupResult.Found([new(InvitableGuildId, "Guild", IconUrl: null, Permissions.None)]));
+			UserGuildsLookupResult.Found([new(InvitableGuildId, "Guild", IconUrl: null, default)]));
 		var sessionCookie = await host.SignInAsync();
 
 		using var response = await host.GetAsync(InvitePath, sessionCookie);

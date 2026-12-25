@@ -28,6 +28,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+
+      - name: Attach PR branch name for GitVersion
+        if: github.event_name == 'pull_request'
+        run: git checkout -B "$BRANCH_NAME"
 
       - name: Verify release tag matches VERSION
         if: github.event_name == 'release'

@@ -4,9 +4,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\PaperMalKing.Common\PaperMalKing.Common.csproj" />
     <ProjectReference Include="..\..\src\PaperMalKing.Database\PaperMalKing.Database.csproj" />
     <ProjectReference Include="..\..\src\PaperMalKing.Database.Migrations\PaperMalKing.Database.Migrations.csproj" />
     <ProjectReference Include="..\..\src\PaperMalKing.Startup\PaperMalKing.Startup.csproj" />
+    <ProjectReference Include="..\..\src\PaperMalKing.UpdatesProviders.Base\PaperMalKing.UpdatesProviders.Base.csproj" />
     <ProjectReference Include="..\..\src\PaperMalKing\PaperMalKing.csproj" ExcludeAssets="analyzers" />
     <ProjectReference Include="..\Tantei.TestSupport.Database\Tantei.TestSupport.Database.csproj" />
 
@@ -14,7 +16,9 @@
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="DSharpPlus" />
+    <PackageReference Include="NetCord" />
+    <PackageReference Include="NetCord.Hosting" />
+    <PackageReference Include="NetCord.Services" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="EntityFrameworkCore.Exceptions.Sqlite" />
   </ItemGroup>

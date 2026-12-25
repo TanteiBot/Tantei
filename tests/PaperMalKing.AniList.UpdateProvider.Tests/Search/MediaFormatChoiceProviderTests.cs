@@ -11,8 +11,8 @@ public sealed class MediaFormatChoiceProviderTests
 	[Test]
 	public async Task AnimeProviderOffersExactlyItsFormatSubsetWithLabels()
 	{
-		var choices = await AnimeMediaFormatChoiceProvider.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = AnimeMediaFormatChoiceProvider.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue.Keys).IsEquivalentTo([
 			nameof(MediaFormat.TV),
@@ -31,8 +31,8 @@ public sealed class MediaFormatChoiceProviderTests
 	[Test]
 	public async Task MangaProviderOffersExactlyItsFormatSubsetWithLabels()
 	{
-		var choices = await MangaMediaFormatChoiceProvider.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = MangaMediaFormatChoiceProvider.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue.Keys).IsEquivalentTo([
 			nameof(MediaFormat.Manga),

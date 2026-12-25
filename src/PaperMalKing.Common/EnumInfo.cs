@@ -1,14 +1,14 @@
 ﻿// SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 
 namespace PaperMalKing.Common;
 
 public sealed record EnumInfo<T>(string EnumValue, string Description, string Summary, T Value)
 	where T : unmanaged, Enum, IComparable, IConvertible, IFormattable
 {
-	public DiscordApplicationCommandOptionChoice ToDiscordApplicationCommandOptionChoice()
+	public ApplicationCommandOptionChoiceProperties ToApplicationCommandOptionChoice()
 	{
 		return new($"{this.Description}: {this.Summary}", this.Description);
 	}

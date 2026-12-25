@@ -4,11 +4,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Runtime.CompilerServices;
-using DSharpPlus.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.Threading;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Database;
 using PaperMalKing.Database.Models.MyAnimeList;
@@ -147,8 +147,8 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 
 		var isFavoritesHashMismatch = !dbUser.FavoritesIdHash.Equals(HashHelpers.FavoritesHash(user.Favorites.GetFavoriteIdTypesFromFavorites()), StringComparison.Ordinal);
 
-		IReadOnlyList<DiscordEmbedBuilder> animeListUpdates;
-		IReadOnlyList<DiscordEmbedBuilder> mangaListUpdates;
+		IReadOnlyList<EmbedProperties> animeListUpdates;
+		IReadOnlyList<EmbedProperties> mangaListUpdates;
 		try
 		{
 			animeListUpdates =
@@ -197,12 +197,12 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 		return true;
 	}
 
-	private async IAsyncEnumerable<UpdateContents> GetUpdatesAsync(IReadOnlyList<DiscordEmbedBuilder> animeListUpdates,
-																   IReadOnlyList<DiscordEmbedBuilder> mangaListUpdates,
+	private async IAsyncEnumerable<UpdateContents> GetUpdatesAsync(IReadOnlyList<EmbedProperties> animeListUpdates,
+																   IReadOnlyList<EmbedProperties> mangaListUpdates,
 																   MalUser dbUser, User user, DatabaseContext db,
 																   [EnumeratorCancellation] CancellationToken cancellationToken)
 	{
-		static DiscordEmbedBuilder FormatEmbed(MalUser dbUser, DiscordEmbedBuilder deb)
+		static EmbedProperties FormatEmbed(MalUser dbUser, EmbedProperties deb)
 		{
 			if (dbUser.Features.HasFlag(MalUserFeatures.Mention))
 			{
@@ -225,7 +225,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 			? this.CollectFavoritesUpdates(dbUser, user, db)
 			: [];
 
-		IReadOnlyList<DiscordEmbedBuilder> favoritesUpdates = changedFavorites is []
+		IReadOnlyList<EmbedProperties> favoritesUpdates = changedFavorites is []
 			? []
 			: await MalFavoriteEmbeds.BuildAsync(changedFavorites, user, dbUser, _client, this.Logger, cancellationToken);
 
@@ -233,7 +233,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 		{
 			foreach (var deb in favoritesUpdates)
 			{
-				yield return new() { EmbedBuilder = FormatEmbed(dbUser, deb) };
+				yield return new() { Embed = FormatEmbed(dbUser, deb) };
 
 				updatesCount++;
 			}
@@ -251,7 +251,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 		{
 			foreach (var deb in animeListUpdates.OrderBy(x => x.Timestamp))
 			{
-				yield return new() { EmbedBuilder = FormatEmbed(dbUser, deb) };
+				yield return new() { Embed = FormatEmbed(dbUser, deb) };
 
 				dbUser.LastUpdatedAnimeListTimestamp = deb.Timestamp!.Value;
 				await db.SaveChangesAndThrowOnNoneAsync(cancellationToken);
@@ -268,7 +268,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 		{
 			foreach (var deb in mangaListUpdates.OrderBy(x => x.Timestamp))
 			{
-				yield return new() { EmbedBuilder = FormatEmbed(dbUser, deb) };
+				yield return new() { Embed = FormatEmbed(dbUser, deb) };
 
 				dbUser.LastUpdatedMangaListTimestamp = deb.Timestamp!.Value;
 				await db.SaveChangesAndThrowOnNoneAsync(cancellationToken);
@@ -284,7 +284,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 		this.Logger.FoundUpdatesForUser(updatesCount, user.Username);
 	}
 
-	private async Task<IReadOnlyList<DiscordEmbedBuilder>> CheckLatestListUpdatesAsync<TLe, TL, TRO, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>(
+	private async Task<IReadOnlyList<EmbedProperties>> CheckLatestListUpdatesAsync<TLe, TL, TRO, TNode, TStatus, TMediaType, TNodeStatus, TListStatus>(
 		MalUser dbUser, User user, DateTimeOffset latestUpdateDateTime, CancellationToken ct)
 		where TLe : BaseListEntry<TNode, TStatus, TMediaType, TNodeStatus, TListStatus>
 		where TL : IListType
@@ -302,7 +302,7 @@ internal sealed class MalUpdateProvider(ILogger<MalUpdateProvider> logger, IOpti
 			return [];
 		}
 
-		var result = new List<DiscordEmbedBuilder>();
+		var result = new List<EmbedProperties>();
 		foreach (var baseListEntry in listUpdates.Where(x => x.Status.UpdatedAt > latestUpdateDateTime).OrderBy(x => x.Status.UpdatedAt))
 		{
 			var eb = await baseListEntry

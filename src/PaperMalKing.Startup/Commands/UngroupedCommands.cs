@@ -3,74 +3,87 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DSharpPlus;
-using DSharpPlus.Entities;
-using DSharpPlus.SlashCommands;
-using DSharpPlus.SlashCommands.Attributes;
+using System.Reflection;
 using Microsoft.Extensions.Logging;
+using NetCord;
+using NetCord.Gateway;
+using NetCord.Rest;
+using NetCord.Services.ApplicationCommands;
 using PaperMalKing.Common;
 using PaperMalKing.Common.Attributes;
+using PaperMalKing.Startup.Web;
 
 namespace PaperMalKing.Startup.Commands;
 
-[SlashModuleLifespan(SlashModuleLifespan.Singleton)]
-[GuildOnly]
-[SlashRequireGuild]
-internal sealed class UngroupedCommands(ILogger<UngroupedCommands> logger) : BotCommandsModule
+internal sealed class UngroupedCommands(
+	ILogger<UngroupedCommands> logger,
+	ApplicationOwnerService applicationOwnerService,
+	InteractionResponseState responseState) : BotCommandsModule(responseState)
 {
-	private static DiscordEmbed? _aboutEmbed;
+	private static readonly Color BlueColor = new(0x3498DB);
+	private static readonly Color DarkBlueColor = new(0x206694);
+	private static EmbedProperties? _aboutEmbed;
 
 	protected override bool IsResponseVisibleOnlyForRequester => false;
 
-	[SlashCommand("say", "Sends embed in selected channel with selected text")]
+	[SlashCommand("say", "Sends embed in selected channel with selected text", Contexts = [InteractionContextType.Guild], DefaultGuildPermissions = Permissions.ManageGuild)]
 	[OwnerOrPermissions(Permissions.ManageGuild)]
 	public async Task SayCommand(
-		InteractionContext context,
-		[Option("channel", "Channel where the embed will be send")] DiscordChannel channelToSayIn,
-		[Option("text", "Text to send")] string messageContent)
+		[SlashCommandParameter(Name = "channel", Description = "Channel where the embed will be sent")] TextChannel channelToSayIn,
+		[SlashCommandParameter(Name = "text", Description = "Text to send")] string messageContent)
 	{
-		using var scope = CreateLoggerScope(logger, context);
+		await this.DeferAsync();
+		using var scope = CreateLoggerScope(logger, this.Context);
 		if (string.IsNullOrWhiteSpace(messageContent))
 		{
-			await context.EditResponseAsync(embed: EmbedTemplate.ErrorEmbed("Message's content shouldn't be empty"));
+			await this.EditResponseAsync(EmbedTemplate.ErrorEmbed("Message's content shouldn't be empty"));
+			return;
 		}
 
-		var embed = new DiscordEmbedBuilder
+		var embed = new EmbedProperties
 		{
 			Description = messageContent.Replace("@everyone", "@\u200beveryone", StringComparison.Ordinal)
 										.Replace("@here", "@\u200bhere", StringComparison.Ordinal),
 			Timestamp = TimeProvider.System.GetUtcNow(),
-			Color = DiscordColor.Blue,
-		}.WithAuthor($"{context.User.Username}#{context.User.Discriminator}", iconUrl: context.User.AvatarUrl);
+			Color = BlueColor,
+			Author = new EmbedAuthorProperties
+			{
+				Name = this.Context.User.GlobalName ?? this.Context.User.Username,
+				IconUrl = (this.Context.User.GetAvatarUrl() ?? this.Context.User.DefaultAvatarUrl).ToString(format: null, CultureInfo.InvariantCulture),
+			},
+		};
 
 		try
 		{
-			await channelToSayIn.SendMessageAsync(embed: embed);
+			await channelToSayIn.SendMessageAsync(new MessageProperties { Embeds = [embed] });
+			await this.EditResponseAsync(EmbedTemplate.SuccessEmbed($"Sent message to <#{channelToSayIn.Id}>"));
 		}
 #pragma warning disable CA1031, ERP022
-		// Modify 'SayCommand' to catch a more specific allowed exception type, or rethrow the exception
-		// An exit point '}' swallows an unobserved exception
 		catch
 		{
-			await context.EditResponseAsync(
-				new DiscordWebhookBuilder().WithContent("Couldn't send message. Check permissions for bot and try again."));
+			await this.ModifyResponseAsync(options => options.Content = "Couldn't send message. Check permissions for bot and try again.");
 		}
 #pragma warning restore
 	}
 
-	[SlashCommand("About", "Displays info about bot")]
+	[SlashCommand("about", "Displays info about bot", Contexts = [InteractionContextType.Guild])]
 	[SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1118:Parameter should not span multiple lines", Justification = "We format versions in multi-line string")]
-	public async Task AboutCommand(InteractionContext context)
+	public async Task AboutCommand()
 	{
-		using var scope = CreateLoggerScope(logger, context);
+		using var scope = CreateLoggerScope(logger, this.Context);
 		if (_aboutEmbed is not null)
 		{
-			await context.EditResponseAsync(embed: _aboutEmbed);
+			await this.RespondAsync(InteractionCallback.Message(new InteractionMessageProperties { Embeds = [_aboutEmbed] }));
+			return;
 		}
 
-		var owners = context.Client.CurrentApplication.Owners.Select(x => $"{x.Username} ({x.Mention})").ToArray();
-		const string botVersion = GitVersionInformation.MajorMinorPatch;
+		var ownerIds = applicationOwnerService.OwnerIds;
+		var owners = ownerIds.Select(DiscordHelpers.ToDiscordMention).ToArray();
+		const string botVersion = GitVersionInformation.SemVer;
 		var dotnetVersion = Environment.Version.ToString(3);
+		var netCordInfoVersion = typeof(GatewayClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+		var plusIndex = netCordInfoVersion.IndexOf('+', StringComparison.Ordinal);
+		var netCordVersion = plusIndex >= 0 ? netCordInfoVersion[..plusIndex] : netCordInfoVersion;
 
 		const string commitId = GitVersionInformation.ShortSha;
 		var commitDate = DateTimeOffset.ParseExact(GitVersionInformation.CommitDate, "o", CultureInfo.InvariantCulture);
@@ -80,26 +93,29 @@ internal sealed class UngroupedCommands(ILogger<UngroupedCommands> logger) : Bot
 
 		var versions = $"""
 						Bot version - {botVersion}
-						Commit - {Formatter.MaskedUrl(commitId, new($"{sourceCodeLink}/tree/{commitId}"))}
-						Commit date - {Formatter.Timestamp(commitDate, TimestampFormat.ShortDateTime)}
-						DSharpPlus version - {context.Client.VersionString.AsSpan(0, Math.Min(context.Client.VersionString.Length, 14))}
+						Commit - {DiscordHelpers.MaskedUrl(commitId, $"{sourceCodeLink}/tree/{commitId}")}
+						Commit date - {new Timestamp(commitDate, TimestampStyle.ShortDateTime).ToString(format: null, CultureInfo.InvariantCulture)}
+						NetCord version - {netCordVersion}
 						.NET version - {dotnetVersion}
 						""";
 
-		var embedBuilder = new DiscordEmbedBuilder
+		var embed = new EmbedProperties
 		{
 			Title = "About",
 			Url = sourceCodeLink,
 			Description = desc,
-			Color = DiscordColor.DarkBlue,
+			Color = DarkBlueColor,
 		}
-		.WithThumbnail(context.Client.CurrentUser.AvatarUrl)
-		.AddField("Links", Formatter.MaskedUrl("Source code", new(sourceCodeLink, UriKind.Absolute)), inline: true)
-		.AddField(owners.Length > 1 ? "Contacts" : "Contact", owners.JoinToString('\n'), inline: true)
+		.WithThumbnail((this.Context.Client.Cache.User?.GetAvatarUrl() ?? this.Context.Client.Cache.User?.DefaultAvatarUrl)?.ToString(format: null, CultureInfo.InvariantCulture))
+		.AddField("Links", DiscordHelpers.MaskedUrl("Source code", sourceCodeLink), inline: true)
+		.AddFieldIfPresent(owners.Length > 1 ? "Contacts" : "Contact", owners.JoinToString('\n'), inline: true)
 		.AddField("Versions", versions);
 
-		Interlocked.Exchange(ref _aboutEmbed, embedBuilder.Build());
+		if (ownerIds.Count > 0)
+		{
+			Interlocked.Exchange(ref _aboutEmbed, embed);
+		}
 
-		await context.EditResponseAsync(embed: _aboutEmbed);
+		await this.RespondAsync(InteractionCallback.Message(new InteractionMessageProperties { Embeds = [embed] }));
 	}
 }

@@ -12,8 +12,8 @@ public sealed class MediaTypeChoiceProviderTests
 	[Test]
 	public async Task AnimeChoicesDropUnknownAndCarryHumanizedLabels()
 	{
-		var choices = await MediaTypeChoiceProvider<AnimeMediaType>.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = MediaTypeChoiceProvider<AnimeMediaType>.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue).DoesNotContainKey(nameof(AnimeMediaType.Unknown));
 		await Assert.That(byValue.Count).IsEqualTo(Enum.GetValues<AnimeMediaType>().Length - 1);
@@ -24,8 +24,8 @@ public sealed class MediaTypeChoiceProviderTests
 	[Test]
 	public async Task MangaChoicesCarryHumanizedLabels()
 	{
-		var choices = await MediaTypeChoiceProvider<MangaMediaType>.CreateChoicesAsync();
-		var byValue = choices.ToDictionary(static choice => (string)choice.Value, static choice => choice.Name, StringComparer.Ordinal);
+		var choices = MediaTypeChoiceProvider<MangaMediaType>.CreateChoices();
+		var byValue = choices.ToDictionary(static choice => choice.StringValue!, static choice => choice.Name, StringComparer.Ordinal);
 
 		await Assert.That(byValue).DoesNotContainKey(nameof(MangaMediaType.Unknown));
 		await Assert.That(byValue[nameof(MangaMediaType.OneShot)]).IsEqualTo("One-shot");

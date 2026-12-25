@@ -3,7 +3,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DSharpPlus;
 using EntityFramework.Exceptions.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -14,6 +13,12 @@ using Microsoft.Extensions.Http.Diagnostics;
 using Microsoft.Extensions.Http.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetCord;
+using NetCord.Gateway;
+using NetCord.Hosting.Gateway;
+using NetCord.Hosting.Services.ApplicationCommands;
+using NetCord.Services.ApplicationCommands;
+using PaperMalKing.Common;
 using PaperMalKing.Database;
 using PaperMalKing.Database.CompiledModels;
 using PaperMalKing.Startup.Commands;
@@ -85,6 +90,7 @@ public static class HostBuilderExtensions
 
 			services.AddPooledDbContextFactory<DatabaseContext>(ConfigureDbContext);
 			services.AddDbContext<DatabaseContext>(ConfigureDbContext, optionsLifetime: ServiceLifetime.Singleton);
+			services.AddHostedService<OnStartupActionsExecutingService>();
 			services.AddSingleton<IExecuteOnStartupService, MigrateOnStartupService>();
 			services.AddSingleton<IExecuteOnStartupService, WarnOnSeqOnStartupService>();
 
@@ -94,23 +100,39 @@ public static class HostBuilderExtensions
 			services.AddOptions<SeqOptions>().BindConfiguration(SeqOptions.Seq);
 			services.AddOptions<OtlpOptions>().BindConfiguration(OtlpOptions.Otlp);
 			services.AddResilienceEnricher();
-			services.AddSingleton<DiscordClient>(provider =>
+			services.AddDiscordGateway((options, provider) =>
 			{
-				var options = provider.GetRequiredService<IOptions<DiscordOptions>>();
-				var loggerFactory = provider.GetRequiredService<ILoggerFactory>();
-				var cfg = new DiscordConfiguration
+				var discordOptions = provider.GetRequiredService<IOptions<DiscordOptions>>().Value;
+				var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("PaperMalKing.Startup.DiscordGateway");
+				options.Token = discordOptions.Token;
+				options.Intents = GatewayIntents.Guilds | GatewayIntents.GuildUsers;
+
+				if (discordOptions.Activities.Count > 0)
 				{
-					Intents = DiscordIntents.Guilds | DiscordIntents.GuildMembers,
-					Token = options.Value.Token,
-					AutoReconnect = true,
-					LoggerFactory = loggerFactory,
-					ReconnectIndefinitely = true,
-					MessageCacheSize = 256,
-					MinimumLogLevel = LogLevel.Trace,
-					LogUnknownEvents = false,
-				};
-				return new(cfg);
+					var first = discordOptions.Activities[0];
+					var (activityType, status) = first.ParsePresence(logger);
+					options.Presence = new PresenceProperties(status)
+					{
+						Activities = [new UserActivityProperties(first.PresenceText, activityType)],
+					};
+				}
 			});
+
+			services.AddApplicationCommands<SlashCommandInteraction, ApplicationCommandContext>(options =>
+			{
+				options.UseScopes = true;
+				options.ResultHandler = new TanteiCommandResultHandler();
+			});
+
+			services.AddScoped<InteractionResponseState>();
+			services.AddSingleton<GuildCacheReadinessCoordinator>();
+			services.AddGatewayHandler<GuildCacheReadinessCoordinator>(static p => p.GetRequiredService<GuildCacheReadinessCoordinator>());
+
+			services.AddSingleton<GatewayLifecycleHandler>();
+			services.AddGatewayHandler<GatewayLifecycleHandler>(static p => p.GetRequiredService<GatewayLifecycleHandler>());
+
+			services.AddGatewayHandler<GuildDeleteHandler>();
+			services.AddGatewayHandler<GuildUserRemoveHandler>();
 
 			services.AddRedaction();
 
@@ -129,17 +151,17 @@ public static class HostBuilderExtensions
 			});
 
 			services.AddSingleton<UpdatePublishingService>();
-			services.AddSingleton<ICommandsService, CommandsService>();
 			services.AddSingleton<UpdateProvidersConfigurationService>();
 			services.AddSingleton<GuildManagementService>();
 
-			services.AddTransient<AdminCommands>();
-			services.AddTransient<GuildManagementCommands>();
-			services.AddTransient<UngroupedCommands>();
+			services.RegisterApplicationCommandModule<AdminCommands>();
+			services.RegisterApplicationCommandModule<GuildManagementCommands>();
+			services.RegisterApplicationCommandModule<UngroupedCommands>();
 			UpdateProvidersConfigurationService.ConfigureProviders(services, context.Configuration);
 
-			services.AddHostedService<DiscordBackgroundService>();
-			services.AddHostedService<OnStartupActionsExecutingService>();
+			services.AddHostedService<ApplicationOwnerStartupService>();
+			services.AddHostedService<DiscordPresenceService>();
+			services.AddHostedService<UpdatePublishingStartupService>();
 			services.AddSingleton<UserCleanupService>();
 			services.AddSingleton<GeneralUserService>();
 			services.AddSingleton(typeof(CustomColorService<,>));
@@ -232,5 +254,16 @@ public static class HostBuilderExtensions
 		});
 
 		return hostBuilder;
+	}
+
+	public static IHost RegisterTanteiCommandModules(this IHost host)
+	{
+		var commandService = host.Services.GetRequiredService<ApplicationCommandService<ApplicationCommandContext>>();
+		foreach (var registration in host.Services.GetServices<ApplicationCommandModuleRegistration>())
+		{
+			registration.Register(commandService);
+		}
+
+		return host;
 	}
 }

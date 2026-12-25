@@ -3,8 +3,8 @@
         <InternalsVisibleTo Include="PaperMalKing.Shikimori.UpdateProvider.Installer" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="DSharpPlus" />
-        <PackageReference Include="DSharpPlus.SlashCommands" />
+        <PackageReference Include="NetCord" />
+        <PackageReference Include="NetCord.Services" />
         <PackageReference Include="GraphQL.Client" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Humanizer.Core" />

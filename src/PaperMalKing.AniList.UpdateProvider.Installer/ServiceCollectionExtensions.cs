@@ -10,6 +10,7 @@ using PaperMalKing.AniList.UpdateProvider.Search;
 using PaperMalKing.AniList.Wrapper;
 using PaperMalKing.AniList.Wrapper.Abstractions;
 using PaperMalKing.AniList.Wrapper.GraphQL;
+using PaperMalKing.Common;
 using PaperMalKing.Common.RateLimiters;
 using PaperMalKing.Database.Models.AniList;
 using PaperMalKing.UpdatesProviders.Base.Features;
@@ -61,6 +62,6 @@ public static class ServiceCollectionExtensions
 		serviceCollection.AddSingleton<AniListUpdateProvider>();
 		serviceCollection.AddSingleton<BaseUpdateProvider>(static f => f.GetRequiredService<AniListUpdateProvider>());
 		serviceCollection.AddHostedService(static f => f.GetRequiredService<AniListUpdateProvider>());
-		serviceCollection.AddTransient<AniListCommands>();
+		serviceCollection.RegisterApplicationCommandModule<AniListCommands>();
 	}
 }

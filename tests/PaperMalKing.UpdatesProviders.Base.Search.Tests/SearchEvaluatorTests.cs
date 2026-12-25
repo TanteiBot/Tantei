@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using TUnit.Assertions.Enums;
 
 namespace PaperMalKing.UpdatesProviders.Base.Search.Tests;
@@ -258,7 +258,7 @@ public sealed class SearchEvaluatorTests
 				PrimaryResultId,
 				[(Monster, MatchRank.Primary)],
 				optionDescription: optionDescription,
-				buildEmbed: static (context, _) => Task.FromResult(new DiscordEmbedBuilder().WithTitle(context.Query))),
+				buildEmbed: static (context, _) => Task.FromResult(new EmbedProperties().WithTitle(context.Query))),
 		};
 
 		var evaluation = SearchEvaluator.Evaluate(MatchKey.Create(Monster), candidates);
@@ -289,12 +289,12 @@ public sealed class SearchEvaluatorTests
 		long popularity = 0L,
 		string optionDescription = "",
 		bool passesTypeFilter = true,
-		Func<PickerSearchContext, CancellationToken, Task<DiscordEmbedBuilder>>? buildEmbed = null) => new(
+		Func<PickerSearchContext, CancellationToken, Task<EmbedProperties>>? buildEmbed = null) => new(
 		id,
 		popularity,
 		matchTitles.Length == 0 ? "" : matchTitles[0].Title ?? "",
 		matchTitles,
 		optionDescription,
-		buildEmbed ?? (static (_, _) => Task.FromResult(new DiscordEmbedBuilder())),
+		buildEmbed ?? (static (_, _) => Task.FromResult(new EmbedProperties())),
 		passesTypeFilter);
 }

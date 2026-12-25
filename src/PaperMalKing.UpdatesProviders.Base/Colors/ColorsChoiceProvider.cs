@@ -2,7 +2,7 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.Common;
 
 namespace PaperMalKing.UpdatesProviders.Base.Colors;
@@ -10,8 +10,8 @@ namespace PaperMalKing.UpdatesProviders.Base.Colors;
 public sealed class ColorsChoiceProvider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields)] T> : IEnumChoiceProvider<T>
 	where T : unmanaged, Enum, IComparable, IConvertible, IFormattable
 {
-	public static Task<IEnumerable<DiscordApplicationCommandOptionChoice>> CreateChoicesAsync()
+	public static IEnumerable<ApplicationCommandOptionChoiceProperties> CreateChoices()
 	{
-		return Task.FromResult(UpdateTypesHelper<T>.UpdateTypes.Select(static ut => ut.ToDiscordApplicationCommandOptionChoice()).ToArray().AsEnumerable());
+		return UpdateTypesHelper<T>.UpdateTypes.Select(static ut => ut.ToApplicationCommandOptionChoice()).ToArray();
 	}
 }

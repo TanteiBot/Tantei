@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.Database.Models.Shikimori;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models;
 using PaperMalKing.Shikimori.Wrapper.Abstractions.Models.Media;
@@ -168,17 +168,17 @@ public sealed class ShikiFavouriteEmbedsTests
 		await Assert.That(removed.Title).IsEqualTo(added.Title);
 		await Assert.That(removed.Url).IsEqualTo(added.Url);
 		await Assert.That(removed.Thumbnail?.Url).IsEqualTo(added.Thumbnail?.Url);
-		await Assert.That(removed.Fields.Select(static field => (field.Name, field.Value)))
-					.IsEquivalentTo(added.Fields.Select(static field => (field.Name, field.Value)));
+		await Assert.That(removed.Fields!.Select(static field => (field.Name, field.Value)))
+					.IsEquivalentTo(added.Fields!.Select(static field => (field.Name, field.Value)));
 	}
 
-	private static DiscordEmbedBuilder Build(EnrichedFavourite favourite, ShikiUserFeatures features, bool added = true) =>
+	private static EmbedProperties Build(EnrichedFavourite favourite, ShikiUserFeatures features, bool added = true) =>
 		favourite.ToDiscordEmbed(CreateUser(), added, CreateDbUser(features));
 
-	private static IEnumerable<string> FieldNames(DiscordEmbedBuilder embed) => embed.Fields.Select(static field => field.Name);
+	private static IEnumerable<string> FieldNames(EmbedProperties embed) => embed.Fields?.Select(static field => field.Name!) ?? [];
 
-	private static string FieldValue(DiscordEmbedBuilder embed, string name) =>
-		embed.Fields.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value;
+	private static string FieldValue(EmbedProperties embed, string name) =>
+		embed.Fields!.Single(field => string.Equals(field.Name, name, StringComparison.Ordinal)).Value!;
 
 	private static RelatedMedia RelatedMedia(string name, uint id, float score) => new()
 	{

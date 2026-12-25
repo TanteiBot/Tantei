@@ -65,6 +65,15 @@ builder.Host.ConfigureBotHost();
 
 var app = builder.Build();
 
+#if OPENAPI_GENERATION
+if (!isGeneratingOpenApiDocument)
+{
+	app.RegisterTanteiCommandModules();
+}
+#else
+app.RegisterTanteiCommandModules();
+#endif
+
 app.UseForwardedHeaders();
 
 app.UseExceptionHandler();

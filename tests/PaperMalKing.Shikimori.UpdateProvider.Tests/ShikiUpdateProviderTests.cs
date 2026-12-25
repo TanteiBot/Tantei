@@ -56,9 +56,9 @@ public sealed class ShikiUpdateProviderTests
 
 		var updates = await scope.CollectUpdatesAsync();
 
-		var embed = updates.Single().EmbedBuilder;
+		var embed = updates.Single().Embed;
 		await Assert.That(embed.Title).IsEqualTo("Fav Character [Character]");
-		await Assert.That(embed.Fields.Single(static field => string.Equals(field.Name, "From", StringComparison.Ordinal)).Value)
+		await Assert.That(embed.Fields!.Single(static field => string.Equals(field.Name, "From", StringComparison.Ordinal)).Value)
 					.IsEqualTo($"[{BestKnownWorkName}]({BestKnownWorkUrl})");
 	}
 
@@ -83,7 +83,7 @@ public sealed class ShikiUpdateProviderTests
 
 		var updates = await scope.CollectUpdatesAsync();
 
-		await Assert.That(updates.Single().EmbedBuilder.Title).IsEqualTo(AchievementTitle);
+		await Assert.That(updates.Single().Embed.Title).IsEqualTo(AchievementTitle);
 		await Assert.That(scope.GetStoredAchievements().Single().Level).IsEqualTo(AchievementLevel);
 	}
 

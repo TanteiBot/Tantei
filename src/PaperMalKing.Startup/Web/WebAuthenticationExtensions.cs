@@ -2,7 +2,6 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Security.Claims;
-using System.Text.Json;
 using AspNet.Security.OAuth.Discord;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PaperMalKing.Common;
 using PaperMalKing.Startup.Options;
 using PaperMalKing.Startup.Web.Guilds;
 using PaperMalKing.Startup.Web.Tokens;
@@ -37,15 +37,16 @@ public static class WebAuthenticationExtensions
 		services.AddSingleton<DiscordOAuthTokenStore>();
 		services.AddSingleton<Tokens.DiscordTokenRefreshService>();
 		services.AddSingleton<TanteiCookieEvents>();
-		services.AddSingleton<IApplicationOwners, DiscordApplicationOwners>();
+		services.AddSingleton<ApplicationOwnerService>();
+		services.AddSingleton<IApplicationOwners>(static provider => provider.GetRequiredService<ApplicationOwnerService>());
 		services.AddSingleton<IBotGuildPresence, BotGuildPresence>();
 		services.AddSingleton<IAuthorizationHandler, GuildAdminAuthorizationHandler>();
 		services.AddSingleton<GuildQueryService>();
 		services.AddSingleton<InviteAuthorization>();
 		services.AddSingleton<IUserGuildsProvider, UserGuildsProvider>();
 		services.AddSingleton<UserGuildsCache>();
-		services.AddHttpClient<DiscordUserGuildsClient>(DiscordUserGuildsClient.HttpClientName,
-			client => client.BaseAddress = new(DiscordApiConstants.BaseUrl));
+		services.AddHttpClient(DiscordUserGuildsClient.HttpClientName);
+		services.AddSingleton<DiscordUserGuildsClient>();
 
 		services.Configure<ForwardedHeadersOptions>(options =>
 		{
@@ -116,8 +117,7 @@ public static class WebAuthenticationExtensions
 						var guilds = await services.GetRequiredService<DiscordUserGuildsClient>().GetGuildsAsync(accessToken, cancellationToken);
 						services.GetRequiredService<UserGuildsCache>().Set(discordUserId, guilds);
 					}
-					catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException) &&
-												!cancellationToken.IsCancellationRequested)
+					catch (Exception ex) when (DiscordUserGuildsClient.IsTransientDiscordError(ex, cancellationToken))
 					{
 						services.GetRequiredService<ILogger<DiscordUserGuildsClient>>().FailedToFetchDiscordGuildsAtSignIn(ex, discordUserId);
 					}

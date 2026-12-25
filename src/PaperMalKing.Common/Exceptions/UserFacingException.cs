@@ -3,4 +3,7 @@
 
 namespace PaperMalKing.Common.Exceptions;
 
-public abstract class UserFacingException(string message) : TanteiException(message);
+public abstract class UserFacingException(string message, string? title = null) : TanteiException(message)
+{
+	public string? Title { get; } = title;
+}

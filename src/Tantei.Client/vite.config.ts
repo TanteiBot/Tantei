@@ -10,7 +10,9 @@ import VueRouter from "vue-router/vite";
 export default defineConfig({
   base: "/",
   plugins: [
-    VueRouter(),
+    VueRouter({
+      caseSensitive: false,
+    }),
     vue(),
     ui({
       ui: {

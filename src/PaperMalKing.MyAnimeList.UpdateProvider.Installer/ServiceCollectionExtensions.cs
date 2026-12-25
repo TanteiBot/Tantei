@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PaperMalKing.Common;
 using PaperMalKing.Common.RateLimiters;
 using PaperMalKing.Database.Models.MyAnimeList;
 using PaperMalKing.MyAnimeList.UpdateProvider.Search;
@@ -82,7 +83,7 @@ public static class ServiceCollectionExtensions
 		serviceCollection.AddSingleton<MalUpdateProvider>();
 		serviceCollection.AddSingleton<BaseUpdateProvider>(static f => f.GetRequiredService<MalUpdateProvider>());
 		serviceCollection.AddHostedService(static f => f.GetRequiredService<MalUpdateProvider>());
-		serviceCollection.AddTransient<MalCommands>();
+		serviceCollection.RegisterApplicationCommandModule<MalCommands>();
 	}
 
 	private static SocketsHttpHandler HttpClientHandlerFactory() => new()

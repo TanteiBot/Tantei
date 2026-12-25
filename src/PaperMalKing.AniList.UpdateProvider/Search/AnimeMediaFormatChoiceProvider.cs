@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2021-2026 N0D4N
 
-using DSharpPlus.Entities;
+using NetCord.Rest;
 using PaperMalKing.AniList.Wrapper.Abstractions.Models.Enums;
 using PaperMalKing.UpdatesProviders.Base;
 
@@ -20,7 +20,7 @@ internal sealed class AnimeMediaFormatChoiceProvider : IEnumChoiceProvider<Media
 		MediaFormat.Music,
 	];
 
-	public static Task<IEnumerable<DiscordApplicationCommandOptionChoice>> CreateChoicesAsync() => MediaFormatChoices.CreateChoicesAsync(Formats);
+	public static IEnumerable<ApplicationCommandOptionChoiceProperties> CreateChoices() => MediaFormatChoices.CreateChoices(Formats);
 
 	public static MediaFormat? Parse(string? value) => MediaFormatChoices.Parse(value);
 }

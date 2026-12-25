@@ -3,8 +3,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using DSharpPlus.Entities;
 using Microsoft.EntityFrameworkCore;
+using NetCord;
 using PaperMalKing.Common;
 using PaperMalKing.Database;
 using PaperMalKing.Database.Models;
@@ -18,7 +18,7 @@ public sealed class CustomColorService<[DynamicallyAccessedMembers(DynamicallyAc
 	where TUser : class, IUpdateProviderUser
 	where TUpdateType : unmanaged, Enum
 {
-	public async Task SetColorAsync(ulong userId, TUpdateType updateType, DiscordColor color)
+	public async Task SetColorAsync(ulong userId, TUpdateType updateType, Color color)
 	{
 		using var db = dbContextFactory.CreateDbContext();
 
@@ -30,7 +30,7 @@ public sealed class CustomColorService<[DynamicallyAccessedMembers(DynamicallyAc
 		user.Colors.Add(new()
 		{
 			UpdateType = byteType,
-			ColorValue = color.Value,
+			ColorValue = color.RawValue,
 		});
 
 		await db.SaveChangesAndThrowOnNoneAsync();
