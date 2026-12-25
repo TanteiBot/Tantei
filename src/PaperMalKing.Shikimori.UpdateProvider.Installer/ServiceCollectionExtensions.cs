@@ -81,19 +81,22 @@ public static class ServiceCollectionExtensions
 		serviceCollection.AddSingleton<ShikiMediaSearchService>();
 
 		var achievementsPath = configuration.GetValue<string?>("Shikimori:PathToAchievementsJson") ?? "neko.json";
-		var nekoFileJson = new NekoFileJson();
-		if (File.Exists(achievementsPath))
-		{
-			using var stream = File.OpenRead(achievementsPath);
-
-			nekoFileJson = JsonSerializer.Deserialize(stream, NekoJsonContext.Default.NekoFileJson) ?? new NekoFileJson();
-		}
-
-		serviceCollection.AddSingleton<ShikiAchievementsService>((services) => new(nekoFileJson, services.GetRequiredService<ILogger<ShikiAchievementsService>>()));
+		serviceCollection.AddSingleton<ShikiAchievementsService>(services => new(LoadNekoFile(achievementsPath), services.GetRequiredService<ILogger<ShikiAchievementsService>>()));
 
 		serviceCollection.AddSingleton<ShikiUpdateProvider>();
 		serviceCollection.AddSingleton<BaseUpdateProvider>(static f => f.GetRequiredService<ShikiUpdateProvider>());
 		serviceCollection.AddHostedService(static f => f.GetRequiredService<ShikiUpdateProvider>());
 		serviceCollection.RegisterApplicationCommandModule<ShikiCommands>();
+	}
+
+	private static NekoFileJson LoadNekoFile(string achievementsPath)
+	{
+		if (!File.Exists(achievementsPath))
+		{
+			return new();
+		}
+
+		using var stream = File.OpenRead(achievementsPath);
+		return JsonSerializer.Deserialize(stream, NekoJsonContext.Default.NekoFileJson) ?? new();
 	}
 }

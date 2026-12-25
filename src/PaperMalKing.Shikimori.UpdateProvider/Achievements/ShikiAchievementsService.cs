@@ -26,20 +26,29 @@ internal sealed class ShikiAchievementsService
 			return [];
 		}
 
-		this._logger.FoundAchievements(neko.Achievements.Count);
+		var achievements = neko.Achievements
+			.Where(static item => item.level > 0)
+			.ToFrozenDictionary(
+				static item => new AchievementKey(item.neko_id, item.level),
+				item => new ShikiAchievement(
+					item.neko_id,
+					item.level,
+					item.image,
+					DiscordColorHelpers.TryParseHex(item.border_color, out var borderColor) ? borderColor : null,
+					item.title_ru,
+					item.text_ru,
+					item.title_en,
+					item.text_en,
+					neko.HumanNames.GetValueOrDefault(item.neko_id)));
 
-		return neko.Achievements.ToDictionary(
-			item => new AchievementKey(item.neko_id, item.level),
-			item => new ShikiAchievement(
-				item.neko_id,
-				item.level,
-				new(Wrapper.Abstractions.Constants.BaseUrl + item.image, UriKind.Absolute),
-				DiscordColorHelpers.TryParseHex(item.border_color, out var borderColor) ? borderColor : null,
-				item.title_ru,
-				item.text_ru,
-				item.title_en,
-				item.text_en,
-				neko.HumanNames.GetValueOrDefault(item.neko_id))).ToFrozenDictionary();
+		if (achievements.Count is 0)
+		{
+			this._logger.DidntFindAnyAchievements();
+			return [];
+		}
+
+		this._logger.FoundAchievements(achievements.Count);
+		return achievements;
 	}
 
 	public ShikiAchievement? GetAchievementOrNull(string id, byte level) => this._achievements.GetValueOrDefault(new(id, level));

@@ -2,12 +2,15 @@
 // Copyright (C) 2021-2026 N0D4N
 
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
+using PaperMalKing.Common.Json;
 
 namespace PaperMalKing.Shikimori.UpdateProvider.Achievements;
 
 [SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "This is used for configuration which does not respect JsonPropertyName")]
 public sealed class ShikiAchievementJsonItem
 {
+	[JsonConverter(typeof(StringPoolingJsonConverter))]
 	public required string neko_id { get; init; }
 
 	public required byte level { get; init; }
