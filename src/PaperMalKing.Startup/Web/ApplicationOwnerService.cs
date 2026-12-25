@@ -23,7 +23,7 @@ public sealed class ApplicationOwnerService(
 	private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 	private FrozenSet<ulong> _ownerIds = [];
 
-	public IReadOnlyCollection<ulong> OwnerIds => Volatile.Read(ref this._ownerIds);
+	public FrozenSet<ulong> OwnerIds => Volatile.Read(ref this._ownerIds);
 
 	[ActivatorUtilitiesConstructor]
 	public ApplicationOwnerService(GatewayClient gatewayClient, ILogger<ApplicationOwnerService> logger, TimeProvider? timeProvider = null)

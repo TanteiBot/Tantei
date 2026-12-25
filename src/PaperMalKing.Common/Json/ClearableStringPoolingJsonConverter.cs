@@ -24,8 +24,14 @@ public sealed class ClearableStringPoolingJsonConverter : JsonConverter<string>
 	private static readonly Timer Timer = new(static _ =>
 	{
 		ReaderWriterLock.EnterWriteLock();
-		StringPool.Clear();
-		ReaderWriterLock.ExitWriteLock();
+		try
+		{
+			StringPool.Clear();
+		}
+		finally
+		{
+			ReaderWriterLock.ExitWriteLock();
+		}
 	},
 	state: null,
 	dueTime: TimeSpan.Zero,

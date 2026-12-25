@@ -402,7 +402,7 @@ internal static partial class Extensions
 			Title = features.HasFlag(ShikiUserFeatures.Russian) ? achievement.TitleRussian : achievement.TitleEnglish,
 			Description = (features.HasFlag(ShikiUserFeatures.Russian) ? achievement.TextRussian : achievement.TextEnglish) ?? "",
 			Url = baseUrl + achievement.Id,
-		}.WithThumbnail(achievement.Image.ToString()).WithShikiAuthor(user);
+		}.WithThumbnail(Wrapper.Abstractions.Constants.BaseUrl + achievement.Image).WithShikiAuthor(user);
 
 		if (achievement.BorderColor is { } borderColor)
 		{

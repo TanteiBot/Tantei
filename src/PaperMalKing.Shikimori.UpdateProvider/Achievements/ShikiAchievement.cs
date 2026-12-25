@@ -5,5 +5,5 @@ using NetCord;
 
 namespace PaperMalKing.Shikimori.UpdateProvider.Achievements;
 
-public sealed record ShikiAchievement(string Id, byte Level, Uri Image, Color? BorderColor, string TitleRussian, string? TextRussian, string TitleEnglish,
+public sealed record ShikiAchievement(string Id, byte Level, string Image, Color? BorderColor, string TitleRussian, string? TextRussian, string TitleEnglish,
 									  string? TextEnglish, string? HumanName);

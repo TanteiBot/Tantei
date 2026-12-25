@@ -106,6 +106,7 @@ public static class HostBuilderExtensions
 				var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("PaperMalKing.Startup.DiscordGateway");
 				options.Token = discordOptions.Token;
 				options.Intents = GatewayIntents.Guilds | GatewayIntents.GuildUsers;
+				options.AutoStartStop = false;
 
 				if (discordOptions.Activities.Count > 0)
 				{
@@ -121,6 +122,7 @@ public static class HostBuilderExtensions
 			services.AddApplicationCommands<SlashCommandInteraction, ApplicationCommandContext>(options =>
 			{
 				options.UseScopes = true;
+				options.AutoRegisterCommands = false;
 				options.ResultHandler = new TanteiCommandResultHandler();
 			});
 
@@ -159,6 +161,7 @@ public static class HostBuilderExtensions
 			services.RegisterApplicationCommandModule<UngroupedCommands>();
 			UpdateProvidersConfigurationService.ConfigureProviders(services, context.Configuration);
 
+			services.AddHostedService<DiscordGatewayStartupService>();
 			services.AddHostedService<ApplicationOwnerStartupService>();
 			services.AddHostedService<DiscordPresenceService>();
 			services.AddHostedService<UpdatePublishingStartupService>();

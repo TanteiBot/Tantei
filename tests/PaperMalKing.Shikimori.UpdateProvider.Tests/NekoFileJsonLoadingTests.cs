@@ -20,7 +20,10 @@ public sealed class NekoFileJsonLoadingTests
 		var path = Path.Join(Path.GetTempPath(), $"neko-{Guid.NewGuid():N}.json");
 		await File.WriteAllTextAsync(path, """
 			{"HumanNames":{"animelist":"Anime list"},
-			"Achievements":[{"neko_id":"animelist","level":2,"image":"/assets/achievements/animelist.png","border_color":"#123456",
+			"Achievements":[
+			{"neko_id":"animelist","level":0,"image":"/assets/achievements/animelist.png","border_color":"#123456",
+			"title_en":"Watcher","title_ru":"Зритель","text_en":"Watched a lot","text_ru":"Посмотрел много"},
+			{"neko_id":"animelist","level":2,"image":"/assets/achievements/animelist.png","border_color":"#123456",
 			"title_en":"Watcher","title_ru":"Зритель","text_en":"Watched a lot","text_ru":"Посмотрел много"}]}
 			""", TestContext.Current!.Execution.CancellationToken);
 		try
@@ -41,6 +44,8 @@ public sealed class NekoFileJsonLoadingTests
 			await Assert.That(achievement).IsNotNull();
 			await Assert.That(achievement!.TitleEnglish).IsEqualTo("Watcher");
 			await Assert.That(achievement.HumanName).IsEqualTo("Anime list");
+			await Assert.That(achievement.Image).IsEqualTo("/assets/achievements/animelist.png");
+			await Assert.That(achievements.GetAchievementOrNull("animelist", 0)).IsNull();
 		}
 		finally
 		{

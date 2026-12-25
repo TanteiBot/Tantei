@@ -166,4 +166,19 @@ internal static partial class Log
 
 	[LoggerMessage(LogLevel.Warning, "Couldn't parse correct UserStatusType from {Status}, correct values are {CorrectStatuses}")]
 	public static partial void CouldNotParseCorrectStatusWarning(this ILogger logger, string status, string correctStatuses);
+
+	[LoggerMessage(LogLevel.Information, "Discord gateway started")]
+	public static partial void DiscordGatewayStarted(this ILogger<DiscordGatewayStartupService> logger);
+
+	[LoggerMessage(LogLevel.Warning, "Failed to connect to Discord gateway, retrying in {RetryDelay}")]
+	public static partial void FailedToStartDiscordGatewayRetrying(this ILogger<DiscordGatewayStartupService> logger, Exception ex, TimeSpan retryDelay);
+
+	[LoggerMessage(LogLevel.Warning, "Failed to close Discord gateway during shutdown")]
+	public static partial void FailedToCloseDiscordGateway(this ILogger<DiscordGatewayStartupService> logger, Exception ex);
+
+	[LoggerMessage(LogLevel.Information, "Registered {Count} Discord application command(s)")]
+	public static partial void RegisteredApplicationCommands(this ILogger<DiscordGatewayStartupService> logger, int count);
+
+	[LoggerMessage(LogLevel.Warning, "Failed to register Discord application commands, retrying in {RetryDelay}")]
+	public static partial void FailedToRegisterApplicationCommandsRetrying(this ILogger<DiscordGatewayStartupService> logger, Exception ex, TimeSpan retryDelay);
 }
