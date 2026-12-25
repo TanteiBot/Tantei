@@ -8,6 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using NetCord.Gateway.WebSockets;
+using NetCord.Hosting.Gateway;
+using NetCord.Rest;
 using PaperMalKing.Common;
 using PaperMalKing.Database;
 using PaperMalKing.Startup;
@@ -112,6 +115,106 @@ public sealed class HostBuilderSmokeTests
 			{
 				File.Delete(dbPath);
 			}
+		}
+	}
+
+	[Test]
+	public async Task HostStartsCleanlyWhenDiscordGatewayAndRestAreUnreachable()
+	{
+		var dbPath = Path.Join(Path.GetTempPath(), $"tantei-offline-startup-test-{Guid.NewGuid():N}.db");
+		try
+		{
+			var config = CreateBaseConfiguration(allProvidersEnabled: false);
+			config["ConnectionStrings:Default"] = $"Data Source={dbPath}";
+			config["Discord:Token"] = $"{Convert.ToBase64String("123456789012345678"u8)}.test.token";
+
+			using var host = CreateHostBuilder(config)
+				.ConfigureServices((_, services) =>
+				{
+					services.Configure<GatewayClientOptions>(options =>
+					{
+						options.WebSocketConnectionProvider = new FailingWebSocketConnectionProvider();
+						options.RestClientConfiguration = new RestClientConfiguration
+						{
+							RequestHandler = new RestRequestHandler(new FailingHttpMessageHandler()),
+						};
+					});
+				})
+				.Build();
+
+			host.RegisterTanteiCommandModules();
+
+			await host.StartAsync();
+			try
+			{
+				var dbFactory = host.Services.GetRequiredService<IDbContextFactory<DatabaseContext>>();
+				await using var db = dbFactory.CreateDbContext();
+				var guildCount = db.DiscordGuilds.AsNoTracking().Count();
+				await Assert.That(guildCount).IsEqualTo(0);
+			}
+			finally
+			{
+				await host.StopAsync();
+			}
+		}
+		finally
+		{
+			Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+			if (File.Exists(dbPath))
+			{
+				File.Delete(dbPath);
+			}
+		}
+	}
+
+	private sealed class FailingWebSocketConnectionProvider : IWebSocketConnectionProvider
+	{
+		public IWebSocketConnection CreateConnection()
+		{
+			return new FailingWebSocketConnection();
+		}
+	}
+
+	private sealed class FailingWebSocketConnection : IWebSocketConnection
+	{
+		public string? CloseStatusDescription => null;
+
+		public int? CloseStatus => null;
+
+		public ValueTask OpenAsync(Uri uri, CancellationToken cancellationToken = default)
+		{
+			throw new HttpRequestException("Name or service not known (gateway.discord.gg:443)");
+		}
+
+		public ValueTask<WebSocketConnectionReceiveResult> ReceiveAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			throw new NotSupportedException();
+		}
+
+		public ValueTask SendAsync(ReadOnlyMemory<byte> buffer, WebSocketMessageType messageType, WebSocketMessageFlags messageFlags, CancellationToken cancellationToken = default)
+		{
+			throw new NotSupportedException();
+		}
+
+		public ValueTask CloseAsync(int closeStatus, string? closeStatusDescription, CancellationToken cancellationToken = default)
+		{
+			return ValueTask.CompletedTask;
+		}
+
+		public void Abort()
+		{
+		}
+
+		public void Dispose()
+		{
+		}
+	}
+
+	private sealed class FailingHttpMessageHandler : HttpMessageHandler
+	{
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			throw new HttpRequestException("Name or service not known (discord.com:443)");
 		}
 	}
 

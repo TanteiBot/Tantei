@@ -6,8 +6,22 @@ using PaperMalKing.Startup.Web;
 
 namespace PaperMalKing.Startup.Services.Background;
 
-internal sealed class ApplicationOwnerStartupService(ApplicationOwnerService applicationOwnerService) : BackgroundService
+internal sealed class ApplicationOwnerStartupService(
+	ApplicationOwnerService applicationOwnerService,
+	GatewayLifecycleHandler lifecycleHandler) : BackgroundService
 {
-	protected override Task ExecuteAsync(CancellationToken stoppingToken)
-		=> applicationOwnerService.PopulateAsync(cancellationToken: stoppingToken);
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+	{
+		await applicationOwnerService.PopulateAsync(cancellationToken: stoppingToken);
+		if (applicationOwnerService.OwnerIds.Count > 0)
+		{
+			return;
+		}
+
+		await lifecycleHandler.WaitForInitialReadyAsync(stoppingToken);
+		if (applicationOwnerService.OwnerIds.Count == 0)
+		{
+			await applicationOwnerService.PopulateAsync(cancellationToken: stoppingToken);
+		}
+	}
 }
