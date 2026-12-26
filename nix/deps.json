@@ -1,8 +1,8 @@
 [
   {
     "pname": "AngleSharp",
-    "version": "1.11.2",
-    "hash": "sha256-a9HK1BZAzCPVppF28+oOVDlEX7NSYt45sW8mWJNot5Y="
+    "version": "1.11.4",
+    "hash": "sha256-l+vLukvJWMIfiEWr1dfTTPusqBx9QLn2r0G35shhH3Q="
   },
   {
     "pname": "AspNet.Security.OAuth.Discord",
@@ -101,8 +101,8 @@
   },
   {
     "pname": "Meziantou.Analyzer",
-    "version": "3.0.359",
-    "hash": "sha256-njs8d+YsGayIgVtTi6DNr5N71i9oZzu0AgZW+wEpARU="
+    "version": "3.0.362",
+    "hash": "sha256-/gX2bxLFs9kgn9Le7jwwFd/IRDWNJ4ek00KUah3zFRg="
   },
   {
     "pname": "Microsoft.AspNetCore.OpenApi",
