@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
 
-      - uses: taiki-e/install-action@v2.91.2
+      - uses: taiki-e/install-action@v2.91.7
         with:
           tool: just
           fallback: none      
