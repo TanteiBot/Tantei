@@ -20,6 +20,7 @@ using PaperMalKing.UpdatesProviders.Base.UpdateProvider;
 
 namespace Tantei.Tests;
 
+[NotInParallel("SerilogStaticLogger")]
 public sealed class HostBuilderSmokeTests
 {
 	private const string DisabledDelay = "-1";

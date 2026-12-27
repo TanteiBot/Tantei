@@ -231,26 +231,36 @@ public static class HostBuilderExtensions
 				});
 			}
 
-			var otlpOptions = services.GetRequiredService<IOptions<OtlpOptions>>();
+			var otlpOptions = services.GetRequiredService<IOptions<OtlpOptions>>().Value;
 
-			if (otlpOptions.Value.IsEnabled)
+			if (otlpOptions.IsEnabled && !string.IsNullOrWhiteSpace(otlpOptions.IngestionUrl))
 			{
 				configuration.WriteTo.OpenTelemetry(ot =>
 				{
-					ot.Endpoint = otlpOptions.Value.IngestionUrl;
+					ot.Endpoint = otlpOptions.IngestionUrl;
 					ot.Protocol = OtlpProtocol.HttpProtobuf;
 					ot.IncludedData |= IncludedData.SourceContextAttribute;
 
-					if (otlpOptions.Value.AdditionalHeaders is { Count: > 0 })
+					var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 					{
-						ot.Headers = otlpOptions.Value.AdditionalHeaders;
+						["VL-Stream-Fields"] = "service.name,host.name",
+					};
+
+					if (otlpOptions.AdditionalHeaders is { Count: > 0 })
+					{
+						foreach (var header in otlpOptions.AdditionalHeaders)
+						{
+							headers[header.Key] = header.Value;
+						}
 					}
 
-					const string tanteiName = "Tantei";
-					const string tanteiDevName = $"{tanteiName}-dev";
-					ot.ResourceAttributes = new Dictionary<string, object>(1, StringComparer.Ordinal)
+					ot.Headers = headers;
+
+					ot.ResourceAttributes = new Dictionary<string, object>(3, StringComparer.Ordinal)
 					{
-						["service.name"] = context.HostingEnvironment.IsDevelopment() ? tanteiDevName : tanteiName,
+						["service.name"] = "tantei",
+						["host.name"] = Environment.MachineName,
+						["deployment.environment.name"] = context.HostingEnvironment.EnvironmentName,
 					};
 				}, ignoreEnvironment: true);
 			}
