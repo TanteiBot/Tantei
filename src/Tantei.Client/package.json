@@ -22,24 +22,24 @@
     "build-storybook": "storybook build --loglevel error"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.169",
+    "@iconify-json/lucide": "^1.2.170",
     "@nuxt/ui": "^4.13.3",
-    "@tanstack/vue-query": "^5.108.9",
+    "@tanstack/vue-query": "^5.109.0",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.3",
-    "vue-router": "^5.7.6"
+    "vue-i18n": "^11.7.3",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
     "@iconify-json/circle-flags": "^1.2.15",
-    "@intlify/unplugin-vue-i18n": "^11.2.10",
+    "@intlify/unplugin-vue-i18n": "^11.3.0",
     "@kubb/plugin-fetch": "^6.10.1",
     "@kubb/plugin-ts": "^6.0.15",
     "@kubb/plugin-vue-query": "^5.14.14",
     "@kubb/plugin-zod": "^5.0.0",
     "@storybook/addon-docs": "^11.1.0",
     "@storybook/vue3-vite": "^11.1.0",
-    "@tanstack/vue-query-devtools": "^6.4.12",
+    "@tanstack/vue-query-devtools": "^6.4.15",
     "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
@@ -56,10 +56,10 @@
     "oxlint": "~1.99.0",
     "storybook": "^11.0.1",
     "typescript": "~6.0.3",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vite-plugin-vue-devtools": "^8.2.1",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "^3.4.4"
+    "vue-tsc": "^3.4.5"
   },
   "engines": {
     "node": ">=26.0.0"
