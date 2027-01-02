@@ -101,8 +101,8 @@
   },
   {
     "pname": "Meziantou.Analyzer",
-    "version": "3.0.362",
-    "hash": "sha256-/gX2bxLFs9kgn9Le7jwwFd/IRDWNJ4ek00KUah3zFRg="
+    "version": "3.0.367",
+    "hash": "sha256-pCivvpB1eQpmx5gL6PURvIYuCIog/hNBSvKxK5BB+Xk="
   },
   {
     "pname": "Microsoft.AspNetCore.OpenApi",
@@ -476,8 +476,8 @@
   },
   {
     "pname": "Roslynator.Analyzers",
-    "version": "5.1.0",
-    "hash": "sha256-+7hubbPLG5Agd9edAnJYcLWHYpjrwOxc865TONJAH5A="
+    "version": "5.1.1",
+    "hash": "sha256-7y5VajlNod3jZHAyNAcIgXTsUg3TKLHems3BFfA1otw="
   },
   {
     "pname": "Scalar.AspNetCore",
